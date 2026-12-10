@@ -39,7 +39,7 @@ return [
         'name' => env('ADMIN_NAME', 'Developer'),
         'email' => env('ADMIN_EMAIL'),
         'password' => env('ADMIN_PASSWORD'),
-        'nip' => (int) env('ADMIN_NIP', 80000),
+        'nip' => (int) env('ADMIN_NIP', 0),
         'company_name' => env('ADMIN_COMPANY_NAME'),
         'db_code' => env('ADMIN_DB_CODE'),
     ],

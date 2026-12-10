@@ -14,5 +14,6 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(PayrollApiSourceSeeder::class);
         app(EnsureBootstrapAdminUser::class)->ensure();
+        $this->call(EnsureDeveloperRoleSeeder::class);
     }
 }

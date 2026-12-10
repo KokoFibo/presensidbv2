@@ -18,6 +18,11 @@ class PresensiProfileController extends Controller
 
     public function update(Request $request): JsonResponse
     {
+        abort_if(
+            $request->attributes->get('developer_employee_context') !== null,
+            403,
+            'Profil karyawan hanya dapat dilihat dalam mode developer.',
+        );
         $user = $request->user();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -79,7 +84,7 @@ class PresensiProfileController extends Controller
     }
 
     /**
-     * @return array{user: array<string, mixed>, employee: null}
+     * @return array{user: array<string, mixed>, employee: array<string, mixed>|null}
      */
     private function payload(User $user): array
     {
@@ -93,7 +98,13 @@ class PresensiProfileController extends Controller
                     default => 'Karyawan',
                 },
             ],
-            'employee' => null,
+            'employee' => $user->isDeveloper() || blank($user->nip)
+                ? null
+                : [
+                    'nip' => $user->nip,
+                    'company_name' => $user->company_name,
+                    'db_code' => $user->db_code,
+                ],
         ];
     }
 }

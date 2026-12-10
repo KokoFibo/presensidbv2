@@ -3,19 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Actions\AttendanceTokenIssuer;
+use App\Actions\PresensiUserPresenter;
+use App\Models\DeveloperEmployeeContext;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password as PasswordBroker;
-use Illuminate\Validation\ValidationException;
-use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password as PasswordRule;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function login(Request $request, AttendanceTokenIssuer $attendanceTokens): JsonResponse
-    {
+    public function login(
+        Request $request,
+        AttendanceTokenIssuer $attendanceTokens,
+        PresensiUserPresenter $presenter,
+    ): JsonResponse {
         $data = $request->validate([
             'email' => ['required', 'email', 'max:255'],
             'password' => ['required', 'string'],
@@ -41,24 +46,57 @@ class AuthController extends Controller
             $abilities,
         )->plainTextToken;
 
+        $requiresEmployeeContext = $user->isDeveloper();
+
         return response()->json([
             'token' => $token,
             'expires_at' => now()->addMinutes((int) config('sanctum.expiration'))->toIso8601String(),
-            'user' => $user,
+            'user' => $presenter->user($user),
             'must_change_password' => $user->must_change_password,
-            'attendance' => $user->must_change_password ? null : $attendanceTokens->issue($user),
+            'requires_employee_context' => $requiresEmployeeContext,
+            'developer_context' => null,
+            'attendance' => $user->must_change_password || $requiresEmployeeContext
+                ? null
+                : $attendanceTokens->issue($user),
         ]);
     }
 
-    public function me(Request $request): JsonResponse
+    public function me(Request $request, PresensiUserPresenter $presenter): JsonResponse
     {
-        return response()->json(['user' => $request->user()]);
+        $developer = $request->attributes->get('developer_user');
+        $context = $request->attributes->get('developer_employee_context');
+
+        return response()->json([
+            'user' => $presenter->user(
+                $request->user(),
+                $context instanceof DeveloperEmployeeContext,
+            ),
+            'developer_context' => $context instanceof DeveloperEmployeeContext
+                ? [
+                    'developer' => [
+                        'id' => $developer->id,
+                        'name' => $developer->name,
+                        'email' => $developer->email,
+                    ],
+                    'employee' => [
+                        'id' => $context->employee->id,
+                        'name' => $context->employee->name,
+                        'company_name' => $context->employee->company_name,
+                        'db_code' => $context->employee->db_code,
+                        'nip' => $context->employee->nip,
+                    ],
+                ]
+                : null,
+            'requires_employee_context' => $developer?->isDeveloper() === true
+                && ! $context instanceof DeveloperEmployeeContext,
+        ]);
     }
 
     public function refreshAttendance(Request $request, AttendanceTokenIssuer $attendanceTokens): JsonResponse
     {
+        $developerContext = $request->attributes->get('developer_employee_context');
         abort_if(
-            $request->user()->must_change_password,
+            $request->user()->must_change_password && $developerContext === null,
             423,
             'Ganti password sementara terlebih dahulu.',
         );

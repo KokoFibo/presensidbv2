@@ -16,16 +16,18 @@ class EnsureBootstrapAdminUser
             throw new RuntimeException('ADMIN_EMAIL harus valid dan ADMIN_PASSWORD minimal 12 karakter.');
         }
 
-        $dbCode = mb_strtolower(trim((string) config('services.bootstrap_admin.db_code', 'factory')));
+        $dbCode = mb_strtolower(trim((string) config('services.bootstrap_admin.db_code', '')));
         $normalizedEmail = mb_strtolower($email);
-        $nip = (int) config('services.bootstrap_admin.nip', 80000);
-        $nipUsedByAnotherUser = User::query()
-            ->where('db_code', $dbCode)
-            ->where('nip', $nip)
-            ->where(fn ($query) => $query
-                ->whereNull('email')
-                ->orWhereRaw('LOWER(email) <> ?', [$normalizedEmail]))
-            ->exists();
+        $nip = (int) config('services.bootstrap_admin.nip', 0);
+        $nipUsedByAnotherUser = $dbCode !== ''
+            && $nip > 0
+            && User::query()
+                ->where('db_code', $dbCode)
+                ->where('nip', $nip)
+                ->where(fn ($query) => $query
+                    ->whereNull('email')
+                    ->orWhereRaw('LOWER(email) <> ?', [$normalizedEmail]))
+                ->exists();
 
         if ($nipUsedByAnotherUser) {
             $nip = ((int) User::query()->where('db_code', $dbCode)->max('nip')) + 1;
@@ -36,11 +38,11 @@ class EnsureBootstrapAdminUser
             'email' => $normalizedEmail,
             'password' => $password,
             'email_verified_at' => now(),
-            'company_name' => config('services.bootstrap_admin.company_name'),
-            'db_code' => $dbCode,
+            'company_name' => $dbCode === '' ? null : config('services.bootstrap_admin.company_name'),
+            'db_code' => $dbCode === '' ? null : $dbCode,
             'role' => 8,
             'language' => 'Id',
-            'nip' => $nip,
+            'nip' => $dbCode === '' || $nip < 1 ? null : $nip,
             'outsource' => 0,
             'must_change_password' => false,
             'is_active' => true,

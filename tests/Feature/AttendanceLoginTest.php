@@ -26,6 +26,7 @@ test('login by email alone resolves attendance source and can refresh it', funct
         'password' => 'Employee-password-123!',
         'db_code' => 'factory',
         'nip' => 7001,
+        'role' => 3,
         'must_change_password' => false,
         'is_active' => true,
     ]);
