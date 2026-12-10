@@ -1,0 +1,62 @@
+<?php
+
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\InternalApplicantProvisioningController;
+use App\Http\Controllers\InternalEmploymentLifecycleController;
+use App\Http\Controllers\InternalReinstatementController;
+use App\Http\Controllers\PresensiProfileController;
+use App\Http\Controllers\UserController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1/internal')
+    ->middleware(['presensi.service', 'throttle:api'])
+    ->group(function (): void {
+        Route::post('/applicant-provisioning', [InternalApplicantProvisioningController::class, 'store'])
+            ->name('api.internal.applicant-provisioning.store');
+        Route::post('/applicant-provisioning/remove', [InternalApplicantProvisioningController::class, 'destroy'])
+            ->name('api.internal.applicant-provisioning.destroy');
+        Route::post('/employees/deactivate', [InternalEmploymentLifecycleController::class, 'deactivate'])
+            ->name('api.internal.employees.deactivate');
+        Route::post('/employees/update-email', [InternalEmploymentLifecycleController::class, 'updateEmail'])
+            ->name('api.internal.employees.update-email');
+        Route::post('/employees/restore-status', [InternalEmploymentLifecycleController::class, 'restoreStatus'])
+            ->name('api.internal.employees.restore-status');
+        Route::post('/reinstatements', InternalReinstatementController::class)
+            ->name('api.internal.reinstatements.store');
+    });
+
+Route::middleware('throttle:api-login')->group(function (): void {
+    Route::post('/login', [AuthController::class, 'login'])->name('api.login');
+    Route::post('/v1/auth/login', [AuthController::class, 'login'])->name('api.v1.auth.login');
+    Route::post('/v1/auth/forgot-password', [AuthController::class, 'forgotPassword'])
+        ->name('api.v1.auth.forgot-password');
+    Route::post('/v1/auth/reset-password', [AuthController::class, 'resetPassword'])
+        ->name('api.v1.auth.reset-password');
+});
+
+Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
+    Route::post('/change-password', [AuthController::class, 'changePassword'])->name('api.password.change');
+    Route::post('/v1/auth/change-password', [AuthController::class, 'changePassword'])
+        ->name('api.v1.auth.change-password');
+    Route::get('/user', fn (Request $request) => $request->user())->name('api.user');
+    Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
+    Route::get('/v1/auth/me', [AuthController::class, 'me'])->name('api.v1.auth.me');
+    Route::post('/v1/auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
+    Route::post('/v1/auth/attendance-session', [AuthController::class, 'refreshAttendance'])
+        ->name('api.v1.auth.attendance-session');
+    Route::get('/profile', [PresensiProfileController::class, 'show'])
+        ->name('api.profile.show');
+    Route::patch('/profile', [PresensiProfileController::class, 'update'])
+        ->name('api.profile.update');
+    Route::put('/profile/password', [PresensiProfileController::class, 'updatePassword'])
+        ->name('api.profile.password');
+});
+
+Route::middleware(['auth:sanctum', 'api.ability', 'api.manager', 'throttle:api'])->group(function (): void {
+    Route::post('/create-user', [UserController::class, 'store'])->name('api.users.store');
+    Route::post('/update-user-data', [UserController::class, 'updateUserData'])->name('api.users.update');
+    Route::post('/update-email', [UserController::class, 'updateEmail'])->name('api.users.update-email');
+    Route::post('/reset-password', [UserController::class, 'resetPassword'])->name('api.users.reset-password');
+    Route::delete('/user', [UserController::class, 'destroy'])->name('api.users.destroy');
+});

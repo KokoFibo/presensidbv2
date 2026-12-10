@@ -1,0 +1,112 @@
+<?php
+
+use App\Actions\ApplicantAcceptedMail;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    config(['services.presensi_internal.token' => 'service-token']);
+});
+
+function applicantProvisioningPayload(array $overrides = []): array
+{
+    return [
+        'operation_id' => 'acceptance-1',
+        'db_code' => 'factory',
+        'nip' => 9001,
+        'name' => 'Accepted Applicant',
+        'email' => 'accepted@example.com',
+        'company_name' => 'Yifang Factory',
+        'role' => 3,
+        'language' => 'Id',
+        'outsource' => 0,
+        ...$overrides,
+    ];
+}
+
+test('accepted applicant provisioning creates an active temporary account and sends email', function () {
+    Mail::fake();
+
+    $this->withHeader('X-Presensi-Service-Token', 'service-token')
+        ->postJson('/api/v1/internal/applicant-provisioning', applicantProvisioningPayload())
+        ->assertOk()
+        ->assertJsonPath('email', 'accepted@example.com')
+        ->assertJsonPath('nip', 9001)
+        ->assertJsonPath('account_created', true)
+        ->assertJsonPath('email_sent', true);
+
+    $user = User::query()->where('email', 'accepted@example.com')->firstOrFail();
+
+    expect($user)
+        ->db_code->toBe('factory')
+        ->nip->toBe(9001)
+        ->must_change_password->toBeTrue()
+        ->is_active->toBeTrue()
+        ->provisioning_operation_id->toBe('acceptance-1');
+    Mail::assertSent(ApplicantAcceptedMail::class);
+});
+
+test('accepted applicant provisioning rolls back when email delivery fails', function () {
+    config(['mail.default' => 'missing-mailer']);
+
+    $this->withHeader('X-Presensi-Service-Token', 'service-token')
+        ->postJson('/api/v1/internal/applicant-provisioning', applicantProvisioningPayload())
+        ->assertUnprocessable()
+        ->assertJsonPath('rolled_back', true);
+
+    $this->assertDatabaseMissing('users', ['email' => 'accepted@example.com']);
+});
+
+test('applicant provisioning rejects duplicate email and nip', function () {
+    User::factory()->create([
+        'db_code' => 'office',
+        'nip' => 5001,
+        'email' => 'used@example.com',
+    ]);
+
+    $this->withHeader('X-Presensi-Service-Token', 'service-token')
+        ->postJson('/api/v1/internal/applicant-provisioning', applicantProvisioningPayload([
+            'email' => 'used@example.com',
+        ]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('email');
+
+    User::factory()->create([
+        'db_code' => 'factory',
+        'nip' => 9001,
+        'email' => 'nip-owner@example.com',
+    ]);
+
+    $this->withHeader('X-Presensi-Service-Token', 'service-token')
+        ->postJson('/api/v1/internal/applicant-provisioning', applicantProvisioningPayload([
+            'operation_id' => 'acceptance-2',
+        ]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('nip');
+});
+
+test('removing a provisioned applicant permanently deletes the account', function () {
+    $user = User::factory()->create([
+        'db_code' => 'factory',
+        'nip' => 9002,
+        'email' => 'remove-me@example.com',
+        'provisioning_operation_id' => 'acceptance-remove',
+    ]);
+    $token = $user->createToken('applicant-session')->accessToken;
+
+    $this->withHeader('X-Presensi-Service-Token', 'service-token')
+        ->postJson('/api/v1/internal/applicant-provisioning/remove', [
+            'operation_id' => 'acceptance-remove',
+            'db_code' => 'factory',
+            'nip' => 9002,
+            'user_id' => $user->id,
+        ])
+        ->assertOk()
+        ->assertJsonPath('user_found', true);
+
+    $this->assertDatabaseMissing('users', ['id' => $user->id]);
+    $this->assertModelMissing($token);
+});
