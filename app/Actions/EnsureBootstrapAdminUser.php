@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Models\User;
+use App\Support\TenantCode;
 use RuntimeException;
 
 class EnsureBootstrapAdminUser
@@ -16,7 +17,8 @@ class EnsureBootstrapAdminUser
             throw new RuntimeException('ADMIN_EMAIL harus valid dan ADMIN_PASSWORD minimal 12 karakter.');
         }
 
-        $dbCode = mb_strtolower(trim((string) config('services.bootstrap_admin.db_code', '')));
+        $configuredDbCode = trim((string) config('services.bootstrap_admin.db_code', ''));
+        $dbCode = $configuredDbCode === '' ? '' : TenantCode::canonical($configuredDbCode);
         $normalizedEmail = mb_strtolower($email);
         $nip = (int) config('services.bootstrap_admin.nip', 0);
         $nipUsedByAnotherUser = $dbCode !== ''

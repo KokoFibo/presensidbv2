@@ -79,7 +79,7 @@ class InternalReinstatementController extends Controller
                     'company_name' => $data['company_name'] ?? null,
                     'db_code' => $dbCode,
                     'nip' => $resolvedNip,
-                    'role' => $data['role'] ?? ($existingUser?->role ?? 3),
+                    'role' => $data['role'] ?? ($existingUser?->role ?? 1),
                     'language' => $data['language'] ?? ($existingUser?->language ?? 'Id'),
                     'outsource' => $data['outsource'] ?? ($existingUser?->outsource ?? 0),
                     'must_change_password' => true,

@@ -65,7 +65,10 @@ return [
     ],
 
     'payroll_api_sources' => [
-        'factory_base_url' => env('PAYROLL_FACTORY_API_URL', 'http://127.0.0.1:8000'),
+        'factoryv2_base_url' => env('PAYROLL_FACTORYV2_API_URL', 'https://factoryv2.yifang.co.id'),
+        'officev2_base_url' => env('PAYROLL_OFFICEV2_API_URL', 'https://officev2.yifang.co.id'),
+        'stiv2_base_url' => env('PAYROLL_STIV2_API_URL', 'https://stiv2.yifang.co.id'),
+        'baiv2_base_url' => env('PAYROLL_BAIV2_API_URL', 'https://baiv2.yifang.co.id'),
     ],
 
 ];

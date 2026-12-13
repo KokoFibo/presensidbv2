@@ -5,6 +5,7 @@ use App\Http\Controllers\DeveloperEmployeeContextController;
 use App\Http\Controllers\InternalApplicantProvisioningController;
 use App\Http\Controllers\InternalEmploymentLifecycleController;
 use App\Http\Controllers\InternalReinstatementController;
+use App\Http\Controllers\InternalWorkflowRoleController;
 use App\Http\Controllers\PresensiProfileController;
 use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
@@ -25,6 +26,10 @@ Route::prefix('v1/internal')
             ->name('api.internal.employees.restore-status');
         Route::post('/reinstatements', InternalReinstatementController::class)
             ->name('api.internal.reinstatements.store');
+        Route::post('/users/workflow-role', InternalWorkflowRoleController::class)
+            ->name('api.internal.users.workflow-role');
+        Route::post('/users/workflow-roles/bulk', [InternalWorkflowRoleController::class, 'bulk'])
+            ->name('api.internal.users.workflow-roles.bulk');
     });
 
 Route::middleware('throttle:api-login')->group(function (): void {

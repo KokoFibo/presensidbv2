@@ -41,6 +41,8 @@ class AttendanceTokenIssuer
             'db_code' => $user->db_code,
             'nip' => $user->nip,
             'user_id' => $user->id,
+            'role' => (int) $user->role,
+            'outsource' => (int) $user->outsource,
             'exp' => $expiresAt->getTimestamp(),
         ], JSON_THROW_ON_ERROR));
         $signature = $this->base64UrlEncode(hash_hmac('sha256', $payload, $secret, true));

@@ -11,12 +11,21 @@ class PayrollApiSourceSeeder extends Seeder
     public function run(): void
     {
         foreach ([
-            'factory' => [
+            'factoryv2' => [
                 'display_name' => 'Factory',
-                'base_url' => (string) config(
-                    'services.payroll_api_sources.factory_base_url',
-                    'http://127.0.0.1:8000',
-                ),
+                'base_url' => (string) config('services.payroll_api_sources.factoryv2_base_url'),
+            ],
+            'officev2' => [
+                'display_name' => 'Office',
+                'base_url' => (string) config('services.payroll_api_sources.officev2_base_url'),
+            ],
+            'stiv2' => [
+                'display_name' => 'STI',
+                'base_url' => (string) config('services.payroll_api_sources.stiv2_base_url'),
+            ],
+            'baiv2' => [
+                'display_name' => 'BAI',
+                'base_url' => (string) config('services.payroll_api_sources.baiv2_base_url'),
             ],
         ] as $code => $source) {
             PayrollApiSource::query()->updateOrCreate(

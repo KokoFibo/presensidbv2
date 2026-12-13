@@ -21,8 +21,8 @@ return new class extends Migration
             $table->text('two_factor_recovery_codes')->nullable();
             $table->timestamp('two_factor_confirmed_at')->nullable();
             $table->string('company_name')->nullable();
-            $table->string('db_code');
-            $table->unsignedBigInteger('nip');
+            $table->string('db_code')->nullable();
+            $table->unsignedBigInteger('nip')->nullable();
 
             $table->integer('role');
             $table->string('language')->default('Id');

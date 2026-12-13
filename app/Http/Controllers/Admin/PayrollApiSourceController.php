@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\PayrollApiSource;
 use App\Models\User;
+use App\Support\TenantCode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -96,6 +96,7 @@ class PayrollApiSourceController extends Controller
                 'string',
                 'max:50',
                 'alpha_dash:ascii',
+                Rule::in(TenantCode::all()),
                 Rule::unique(PayrollApiSource::class, 'payroll_company_code')->ignore($source?->id),
             ],
             'display_name' => ['required', 'string', 'max:100'],
@@ -105,7 +106,7 @@ class PayrollApiSourceController extends Controller
 
         return [
             ...$data,
-            'payroll_company_code' => Str::lower(trim($data['payroll_company_code'])),
+            'payroll_company_code' => TenantCode::canonical($data['payroll_company_code']),
             'display_name' => trim($data['display_name']),
             'base_url' => rtrim(trim($data['base_url']), '/'),
         ];
