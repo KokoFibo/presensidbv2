@@ -13,8 +13,6 @@ use Illuminate\Validation\ValidationException;
 
 class InternalEmploymentLifecycleController extends Controller
 {
-    private const ACTIVE_STATUSES = ['PKWT', 'PKWTT', 'Dirumahkan'];
-
     public function deactivate(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -43,138 +41,25 @@ class InternalEmploymentLifecycleController extends Controller
                 return ['user_found' => false];
             }
 
-            if ($user->trashed()) {
-                if ($user->deletion_operation_id === $data['operation_id']) {
-                    return $this->deactivationPayload($user, true);
-                }
-
-                throw ValidationException::withMessages([
-                    'nip' => 'Akun sudah berada dalam masa undo dengan operasi berbeda.',
-                ]);
-            }
-
             if (Str::lower((string) $user->email) !== $email) {
                 $this->assertEmailAvailable($email, $user->id);
             }
 
             $this->deleteAuthenticationData($user, $oldEmail);
-            $purgeAfter = now()->addHours(6);
-            $user->forceFill([
-                'email' => $email,
-                'is_active' => false,
-                'deletion_operation_id' => $data['operation_id'],
-                'purge_after_at' => $purgeAfter,
-            ])->save();
-            $user->delete();
-
-            return $this->deactivationPayload($user, false);
-        });
-
-        return response()->json([
-            'message' => $result['user_found']
-                ? 'Akun presensi dihapus sementara. Undo tersedia selama 6 jam.'
-                : 'Karyawan tidak memiliki akun presensi.',
-            ...$result,
-        ]);
-    }
-
-    public function restoreStatus(Request $request): JsonResponse
-    {
-        $data = $request->validate([
-            'operation_id' => ['required', 'string', 'max:64'],
-            'db_code' => ['required', 'string', 'max:50'],
-            'nip' => ['required', 'integer', 'min:1'],
-            'email' => ['required', 'email', 'max:255'],
-            'status_karyawan' => [
-                'required',
-                Rule::in([...self::ACTIVE_STATUSES, 'Resigned', 'Blacklist']),
-            ],
-        ]);
-        $dbCode = Str::lower(trim($data['db_code']));
-        $email = Str::lower(trim($data['email']));
-        $shouldBeActive = in_array($data['status_karyawan'], self::ACTIVE_STATUSES, true);
-
-        $result = DB::transaction(function () use ($data, $dbCode, $email, $shouldBeActive): array {
-            $candidates = User::withTrashed()
-                ->where('db_code', $dbCode)
-                ->where('nip', $data['nip'])
-                ->lockForUpdate()
-                ->get();
-            $user = $candidates->first(
-                fn (User $candidate): bool => Str::lower((string) $candidate->email) === $email,
-            );
-
-            if ($user === null) {
-                if ($candidates->count() === 1) {
-                    $user = $candidates->first();
-                } elseif ($candidates->count() > 1) {
-                    throw ValidationException::withMessages([
-                        'nip' => 'Terdapat lebih dari satu akun dengan NIP tersebut. Email wajib cocok.',
-                    ]);
-                }
-            }
-
-            if ($user === null) {
-                return ['user_found' => false];
-            }
-
-            if (
-                ! $user->trashed()
-                && $user->is_active === $shouldBeActive
-                && $user->deletion_operation_id === null
-            ) {
-                return [
-                    'user_found' => true,
-                    'user_id' => $user->id,
-                    'email' => $user->email,
-                    'is_active' => $user->is_active,
-                    'already_restored' => true,
-                ];
-            }
-
-            if (
-                $user->trashed()
-                && ($user->deletion_operation_id !== $data['operation_id']
-                    || $user->purge_after_at === null
-                    || $user->purge_after_at->isPast())
-            ) {
-                throw ValidationException::withMessages([
-                    'undo' => 'Batas undo 6 jam telah berakhir atau operasi tidak cocok.',
-                ]);
-            }
-
-            if (! $shouldBeActive) {
-                return [
-                    'user_found' => true,
-                    'user_id' => $user->id,
-                    'email' => $user->email,
-                    'is_active' => false,
-                    'already_restored' => false,
-                ];
-            }
-
-            if ($user->trashed()) {
-                $user->restore();
-            }
-
-            $user->forceFill([
-                'is_active' => true,
-                'deletion_operation_id' => null,
-                'purge_after_at' => null,
-            ])->save();
-
-            return [
+            $payload = [
                 'user_found' => true,
                 'user_id' => $user->id,
-                'email' => $user->email,
-                'is_active' => true,
-                'already_restored' => false,
+                'email' => $email,
+                'deleted' => true,
             ];
+            $user->forceDelete();
+
+            return $payload;
         });
 
         return response()->json([
             'message' => $result['user_found']
-                ? 'Akun presensi berhasil dipulihkan.'
+                ? 'Akun presensi dihapus permanen.'
                 : 'Karyawan tidak memiliki akun presensi.',
             ...$result,
         ]);
@@ -261,7 +146,10 @@ class InternalEmploymentLifecycleController extends Controller
     {
         $query = User::withTrashed()
             ->where('db_code', $dbCode)
-            ->where('nip', $nip);
+            ->where('nip', $nip)
+            ->where(function ($query): void {
+                $query->whereNull('role')->orWhere('role', '<', 8);
+            });
         $candidates = (clone $query)->lockForUpdate()->get();
 
         if ($candidates->isEmpty()) {
@@ -308,19 +196,5 @@ class InternalEmploymentLifecycleController extends Controller
         if (Schema::hasTable('passkeys')) {
             DB::table('passkeys')->where('user_id', $user->id)->delete();
         }
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function deactivationPayload(User $user, bool $idempotent): array
-    {
-        return [
-            'user_found' => true,
-            'user_id' => $user->id,
-            'email' => $user->email,
-            'purge_after_at' => $user->purge_after_at?->toIso8601String(),
-            'idempotent' => $idempotent,
-        ];
     }
 }
