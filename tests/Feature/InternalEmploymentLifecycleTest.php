@@ -12,12 +12,13 @@ beforeEach(function () {
     config(['services.presensi_internal.token' => 'service-token']);
 });
 
-test('resignation soft deletes the account for six hours and revokes access', function () {
+test('resignation permanently deletes the account and revokes access', function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-08 08:00:00'));
     $user = User::factory()->create([
         'db_code' => 'factory',
         'nip' => 1001,
         'email' => 'employee@example.com',
+        'role' => 1,
     ]);
     $token = $user->createToken('presensi-client')->accessToken;
     DB::table('sessions')->insert([
@@ -40,22 +41,19 @@ test('resignation soft deletes the account for six hours and revokes access', fu
         ])
         ->assertOk()
         ->assertJsonPath('user_found', true)
-        ->assertJsonPath('purge_after_at', now()->addHours(6)->toIso8601String());
+        ->assertJsonPath('deleted', true);
 
-    $trashed = User::withTrashed()->findOrFail($user->id);
-
-    expect($trashed->trashed())->toBeTrue()
-        ->and($trashed->is_active)->toBeFalse()
-        ->and($trashed->deletion_operation_id)->toBe('operation-1');
+    $this->assertDatabaseMissing('users', ['id' => $user->id]);
     $this->assertModelMissing($token);
     $this->assertDatabaseMissing('sessions', ['id' => 'session-1']);
 });
 
-test('resignation tracks an email change before soft deleting the account', function () {
+test('blacklist updates the email before permanently deleting the account', function () {
     $user = User::factory()->create([
         'db_code' => 'factory',
         'nip' => 1002,
         'email' => 'old@example.com',
+        'role' => 3,
     ]);
 
     $this->withHeader('X-Presensi-Service-Token', 'service-token')
@@ -68,34 +66,13 @@ test('resignation tracks an email change before soft deleting the account', func
             'status' => 'blacklist',
         ])
         ->assertOk()
-        ->assertJsonPath('email', 'new@example.com');
+        ->assertJsonPath('email', 'new@example.com')
+        ->assertJsonPath('deleted', true);
 
-    $trashed = User::withTrashed()->findOrFail($user->id);
-
-    expect($trashed->email)->toBe('new@example.com')
-        ->and($trashed->trashed())->toBeTrue();
+    $this->assertDatabaseMissing('users', ['id' => $user->id]);
 });
 
-test('undo restores the same account and password within six hours', function () {
-    $user = User::factory()->create([
-        'db_code' => 'factory',
-        'nip' => 1003,
-        'email' => 'employee@example.com',
-        'password' => 'existing-password',
-        'is_active' => false,
-    ]);
-    $originalPassword = $user->password;
-
-    $this->withHeader('X-Presensi-Service-Token', 'service-token')
-        ->postJson('/api/v1/internal/employees/deactivate', [
-            'operation_id' => 'operation-3',
-            'db_code' => 'factory',
-            'nip' => 1003,
-            'email' => 'employee@example.com',
-            'status' => 'resigned',
-        ])
-        ->assertOk();
-
+test('legacy restore status endpoint is no longer available', function () {
     $this->withHeader('X-Presensi-Service-Token', 'service-token')
         ->postJson('/api/v1/internal/employees/restore-status', [
             'operation_id' => 'operation-3',
@@ -104,16 +81,7 @@ test('undo restores the same account and password within six hours', function ()
             'email' => 'employee@example.com',
             'status_karyawan' => 'PKWTT',
         ])
-        ->assertOk()
-        ->assertJsonPath('is_active', true);
-
-    $restored = User::query()->findOrFail($user->id);
-
-    expect($restored)
-        ->is_active->toBeTrue()
-        ->password->toBe($originalPassword)
-        ->deletion_operation_id->toBeNull()
-        ->purge_after_at->toBeNull();
+        ->assertNotFound();
 });
 
 test('employment lifecycle only changes an account in the same db code', function () {
@@ -121,6 +89,7 @@ test('employment lifecycle only changes an account in the same db code', functio
         'db_code' => 'office',
         'nip' => 1004,
         'email' => 'shared@example.com',
+        'role' => 1,
     ]);
 
     $this->withHeader('X-Presensi-Service-Token', 'service-token')
@@ -143,6 +112,7 @@ test('active employee email changes are synchronized and revoke old authenticati
         'nip' => 1005,
         'email' => 'old@example.com',
         'email_verified_at' => now(),
+        'role' => 1,
     ]);
     $token = $user->createToken('presensi-client')->accessToken;
 
@@ -164,11 +134,12 @@ test('active employee email changes are synchronized and revoke old authenticati
 });
 
 test('email synchronization rejects an email owned by another account', function () {
-    User::factory()->create(['email' => 'used@example.com']);
+    User::factory()->create(['email' => 'used@example.com', 'role' => 1]);
     $user = User::factory()->create([
         'db_code' => 'factory',
         'nip' => 1006,
         'email' => 'old@example.com',
+        'role' => 1,
     ]);
 
     $this->withHeader('X-Presensi-Service-Token', 'service-token')
@@ -183,6 +154,28 @@ test('email synchronization rejects an email owned by another account', function
         ->assertJsonValidationErrors('email');
 
     expect($user->refresh()->email)->toBe('old@example.com');
+});
+
+test('developer accounts are protected from employment lifecycle deletion', function () {
+    $user = User::factory()->create([
+        'db_code' => 'factory',
+        'nip' => 1007,
+        'email' => 'developer@example.com',
+        'role' => 8,
+    ]);
+
+    $this->withHeader('X-Presensi-Service-Token', 'service-token')
+        ->postJson('/api/v1/internal/employees/deactivate', [
+            'operation_id' => 'operation-7',
+            'db_code' => 'factory',
+            'nip' => 1007,
+            'email' => 'developer@example.com',
+            'status' => 'resigned',
+        ])
+        ->assertOk()
+        ->assertJsonPath('user_found', false);
+
+    $this->assertDatabaseHas('users', ['id' => $user->id, 'role' => 8]);
 });
 
 test('expired soft-deleted accounts are purged permanently', function () {

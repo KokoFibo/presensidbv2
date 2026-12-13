@@ -22,8 +22,6 @@ Route::prefix('v1/internal')
             ->name('api.internal.employees.deactivate');
         Route::post('/employees/update-email', [InternalEmploymentLifecycleController::class, 'updateEmail'])
             ->name('api.internal.employees.update-email');
-        Route::post('/employees/restore-status', [InternalEmploymentLifecycleController::class, 'restoreStatus'])
-            ->name('api.internal.employees.restore-status');
         Route::post('/reinstatements', InternalReinstatementController::class)
             ->name('api.internal.reinstatements.store');
         Route::post('/users/workflow-role', InternalWorkflowRoleController::class)

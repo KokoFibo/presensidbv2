@@ -43,10 +43,48 @@ test('accepted applicant provisioning creates an active temporary account and se
     expect($user)
         ->db_code->toBe('factory')
         ->nip->toBe(9001)
+        ->role->toBe(1)
         ->must_change_password->toBeTrue()
         ->is_active->toBeTrue()
         ->provisioning_operation_id->toBe('acceptance-1');
     Mail::assertSent(ApplicantAcceptedMail::class);
+});
+
+test('applicant provisioning forces role one even when payload sends another role', function () {
+    Mail::fake();
+
+    $this->withHeader('X-Presensi-Service-Token', 'service-token')
+        ->postJson('/api/v1/internal/applicant-provisioning', applicantProvisioningPayload([
+            'role' => 4,
+        ]))
+        ->assertOk();
+
+    expect(User::query()->where('email', 'accepted@example.com')->value('role'))->toBe(1);
+});
+
+test('applicant provisioning corrects an existing account role to one', function () {
+    Mail::fake();
+    $user = User::factory()->create([
+        'db_code' => 'factory',
+        'nip' => 9003,
+        'email' => 'existing@example.com',
+        'role' => 3,
+        'is_active' => true,
+    ]);
+
+    $this->withHeader('X-Presensi-Service-Token', 'service-token')
+        ->postJson('/api/v1/internal/applicant-provisioning', applicantProvisioningPayload([
+            'operation_id' => 'acceptance-existing',
+            'nip' => 9003,
+            'email' => 'existing@example.com',
+            'allow_existing_account' => true,
+        ]))
+        ->assertOk()
+        ->assertJsonPath('account_created', false);
+
+    expect($user->refresh())
+        ->role->toBe(1)
+        ->is_active->toBeTrue();
 });
 
 test('accepted applicant provisioning rolls back when email delivery fails', function () {

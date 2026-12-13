@@ -25,7 +25,6 @@ class InternalApplicantProvisioningController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
             'company_name' => ['nullable', 'string', 'max:255'],
-            'role' => ['nullable', 'integer', 'between:1,8'],
             'language' => ['nullable', 'string', 'max:16'],
             'outsource' => ['nullable', 'integer', 'between:0,1'],
         ]);
@@ -47,6 +46,9 @@ class InternalApplicantProvisioningController extends Controller
                         ]);
                     }
 
+                    $existing->update(['role' => 1]);
+                    $existing->tokens()->delete();
+
                     return [
                         'user_id' => $existing->id,
                         'email' => $existing->email,
@@ -54,17 +56,6 @@ class InternalApplicantProvisioningController extends Controller
                         'idempotent' => true,
                         'account_created' => $existing->provisioning_operation_id === $data['operation_id'],
                     ];
-                }
-
-                $emailConflict = User::withTrashed()
-                    ->whereRaw('LOWER(email) = ?', [$email])
-                    ->lockForUpdate()
-                    ->exists();
-
-                if ($emailConflict) {
-                    throw ValidationException::withMessages([
-                        'email' => 'Email applicant sudah digunakan oleh akun presensi lain.',
-                    ]);
                 }
 
                 $existingNip = User::query()
@@ -79,6 +70,9 @@ class InternalApplicantProvisioningController extends Controller
                         && Str::lower((string) $existingNip->email) === $email
                         && $existingNip->is_active
                     ) {
+                        $existingNip->update(['role' => 1]);
+                        $existingNip->tokens()->delete();
+
                         return [
                             'user_id' => $existingNip->id,
                             'email' => $existingNip->email,
@@ -105,6 +99,17 @@ class InternalApplicantProvisioningController extends Controller
                     ]);
                 }
 
+                $emailConflict = User::withTrashed()
+                    ->whereRaw('LOWER(email) = ?', [$email])
+                    ->lockForUpdate()
+                    ->exists();
+
+                if ($emailConflict) {
+                    throw ValidationException::withMessages([
+                        'email' => 'Email applicant sudah digunakan oleh akun presensi lain.',
+                    ]);
+                }
+
                 $user = User::query()->create([
                     'name' => $data['name'],
                     'email' => $email,
@@ -113,7 +118,7 @@ class InternalApplicantProvisioningController extends Controller
                     'company_name' => $data['company_name'] ?? null,
                     'db_code' => $dbCode,
                     'nip' => $data['nip'],
-                    'role' => $data['role'] ?? 1,
+                    'role' => 1,
                     'language' => $data['language'] ?? 'Id',
                     'outsource' => $data['outsource'] ?? 0,
                     'must_change_password' => true,
