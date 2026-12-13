@@ -113,7 +113,7 @@ class InternalApplicantProvisioningController extends Controller
                     'company_name' => $data['company_name'] ?? null,
                     'db_code' => $dbCode,
                     'nip' => $data['nip'],
-                    'role' => $data['role'] ?? 3,
+                    'role' => $data['role'] ?? 1,
                     'language' => $data['language'] ?? 'Id',
                     'outsource' => $data['outsource'] ?? 0,
                     'must_change_password' => true,

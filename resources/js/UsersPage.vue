@@ -55,6 +55,7 @@ function removeUser(user) {
                         <th class="px-4 py-3">Company</th>
                         <th class="px-4 py-3">DB Code</th>
                         <th class="px-4 py-3">Role</th>
+                        <th class="px-4 py-3">Outsource</th>
                         <th class="px-4 py-3">Aksi</th>
                     </tr>
                 </thead>
@@ -66,12 +67,13 @@ function removeUser(user) {
                         <td class="px-4 py-3">{{ user.company_name || "-" }}</td>
                         <td class="px-4 py-3">{{ user.db_code }}</td>
                         <td class="px-4 py-3">{{ user.role }}</td>
+                        <td class="px-4 py-3">{{ Number(user.outsource) === 1 ? "OS" : "Non OS" }}</td>
                         <td class="px-4 py-3">
                             <button type="button" class="rounded bg-rose-500/20 px-3 py-1.5 text-rose-200 hover:bg-rose-500/30" @click="removeUser(user)">Hapus</button>
                         </td>
                     </tr>
                     <tr v-if="users.data.length === 0">
-                        <td colspan="7" class="px-4 py-8 text-center text-slate-500">Tidak ada user ditemukan.</td>
+                        <td colspan="8" class="px-4 py-8 text-center text-slate-500">Tidak ada user ditemukan.</td>
                     </tr>
                 </tbody>
             </table>

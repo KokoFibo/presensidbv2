@@ -22,7 +22,8 @@ class PresensiUserPresenter
             'initials' => $user->initials(),
             'role_label' => match (true) {
                 $user->isDeveloper() => 'Developer',
-                (int) $user->role >= 5 => 'Administrator',
+                (int) $user->role === 4 => 'Manager',
+                (int) $user->role === 3 => 'Supervisor',
                 default => 'Karyawan',
             },
             'is_developer' => $user->isDeveloper(),

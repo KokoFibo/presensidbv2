@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Models\User;
+use App\Support\TenantCode;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -257,11 +258,11 @@ class LegacyUsersSqlImporter
             'company_name' => filled($legacy['company_name'] ?? null) ? trim((string) $legacy['company_name']) : null,
             'db_code' => $dbCode,
             'nip' => $nip,
-            'role' => max(1, min(8, (int) ($legacy['role'] ?? 3))),
+            'role' => 1,
             'language' => trim((string) ($legacy['language'] ?? 'Id')) ?: 'Id',
             'outsource' => in_array($outsource, [0, 1], true)
-                ? $outsource
-                : 0,
+                ? 1 - $outsource
+                : 1,
             'must_change_password' => false,
             'is_active' => true,
             'remember_token' => $legacy['remember_token'] ?? null,
@@ -272,16 +273,13 @@ class LegacyUsersSqlImporter
 
     private function mapDbCode(string $dbCode): string
     {
-        $normalized = mb_strtolower(trim($dbCode));
-
-        return match ($normalized) {
-            'payroll' => 'factory',
-            'salary' => 'office',
-            '' => throw ValidationException::withMessages([
+        if (trim($dbCode) === '') {
+            throw ValidationException::withMessages([
                 'file' => 'Terdapat user tanpa db_code.',
-            ]),
-            default => $normalized,
-        };
+            ]);
+        }
+
+        return TenantCode::canonical($dbCode);
     }
 
     private function dateValue(mixed $value, ?string $fallback = null): ?string

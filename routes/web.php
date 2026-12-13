@@ -27,6 +27,9 @@ Route::middleware(['auth', 'verified', 'developer'])->group(function (): void {
     Route::post('/users/import', [UserImportController::class, 'store'])
         ->middleware('throttle:5,1')
         ->name('users.import.store');
+    Route::post('/users/import/database', [UserImportController::class, 'database'])
+        ->middleware('throttle:1,5')
+        ->name('users.import.database');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
 
     Route::redirect('/settings', '/settings/profile');
