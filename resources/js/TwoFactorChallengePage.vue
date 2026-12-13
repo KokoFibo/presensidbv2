@@ -1,5 +1,7 @@
 <script setup>
 import { Head, useForm } from "@inertiajs/vue3";
+import Button from "primevue/button";
+import InputText from "primevue/inputtext";
 import { ref } from "vue";
 import AuthCard from "./AuthCard.vue";
 
@@ -19,14 +21,45 @@ function submit() {
 <template>
     <Head title="Two-Factor Authentication" />
     <AuthCard title="Two-factor authentication" description="Masukkan kode autentikator atau recovery code.">
-        <form class="space-y-4" @submit.prevent="submit">
-            <input v-if="!recovery" v-model="form.code" inputmode="numeric" autocomplete="one-time-code" placeholder="Kode 6 digit" class="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white outline-none focus:border-amber-400">
-            <input v-else v-model="form.recovery_code" placeholder="Recovery code" class="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white outline-none focus:border-amber-400">
-            <p v-if="form.errors.code || form.errors.recovery_code" class="text-sm text-rose-300">{{ form.errors.code || form.errors.recovery_code }}</p>
-            <button type="submit" :disabled="form.processing" class="w-full rounded-lg bg-amber-400 px-4 py-2.5 font-semibold text-slate-950 disabled:opacity-60">Verifikasi</button>
-            <button type="button" class="w-full text-sm text-amber-300" @click="recovery = !recovery">
-                {{ recovery ? "Gunakan kode autentikator" : "Gunakan recovery code" }}
-            </button>
+        <form class="space-y-5" @submit.prevent="submit">
+            <InputText
+                v-if="!recovery"
+                v-model="form.code"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                placeholder="Kode 6 digit"
+                autofocus
+                fluid
+                :invalid="Boolean(form.errors.code || form.errors.recovery_code)"
+            />
+            <InputText
+                v-else
+                v-model="form.recovery_code"
+                placeholder="Recovery code"
+                autofocus
+                fluid
+                :invalid="Boolean(form.errors.code || form.errors.recovery_code)"
+            />
+            <small v-if="form.errors.code || form.errors.recovery_code" class="block text-rose-300">
+                {{ form.errors.code || form.errors.recovery_code }}
+            </small>
+            <Button
+                type="submit"
+                label="Verifikasi"
+                icon="pi pi-check"
+                :loading="form.processing"
+                :disabled="form.processing"
+                class="w-full"
+            />
+            <Button
+                type="button"
+                :label="recovery ? 'Gunakan kode autentikator' : 'Gunakan recovery code'"
+                icon="pi pi-refresh"
+                severity="secondary"
+                text
+                class="w-full"
+                @click="recovery = !recovery"
+            />
         </form>
     </AuthCard>
 </template>

@@ -1,5 +1,13 @@
 <script setup>
 import { Head, router, useForm } from "@inertiajs/vue3";
+import Button from "primevue/button";
+import Column from "primevue/column";
+import DataTable from "primevue/datatable";
+import InputText from "primevue/inputtext";
+import Message from "primevue/message";
+import Tag from "primevue/tag";
+import ToggleSwitch from "primevue/toggleswitch";
+import { useConfirm } from "primevue/useconfirm";
 import { reactive } from "vue";
 import AppLayout from "./AppLayout.vue";
 
@@ -7,6 +15,7 @@ defineProps({
     sources: { type: Array, default: () => [] },
 });
 
+const confirm = useConfirm();
 const form = useForm({
     payroll_company_code: "",
     display_name: "",
@@ -49,12 +58,22 @@ function edit(source) {
 }
 
 function remove(source) {
-    if (! window.confirm(`Hapus mapping ${source.payroll_company_code}?`)) {
-        return;
-    }
-
-    router.delete(`/payroll-sources/${source.id}`, {
-        preserveScroll: true,
+    confirm.require({
+        header: "Hapus mapping payroll",
+        message: `Hapus mapping ${source.payroll_company_code}? Pastikan mapping tidak sedang dipakai user.`,
+        icon: "pi pi-trash",
+        rejectProps: {
+            label: "Batal",
+            severity: "secondary",
+            outlined: true,
+        },
+        acceptProps: {
+            label: "Hapus mapping",
+            severity: "danger",
+        },
+        accept: () => router.delete(`/payroll-sources/${source.id}`, {
+            preserveScroll: true,
+        }),
     });
 }
 </script>
@@ -62,91 +81,165 @@ function remove(source) {
 <template>
     <Head title="Sumber Payroll" />
     <AppLayout title="Sumber API Payroll">
-        <form class="grid gap-4 rounded-2xl border border-white/10 bg-slate-900 p-5 md:grid-cols-2" @submit.prevent="submit">
-            <div>
-                <label class="text-sm font-semibold text-slate-300" for="payroll-company-code">PAYROLL_COMPANY_CODE</label>
-                <input
-                    id="payroll-company-code"
-                    v-model="form.payroll_company_code"
-                    class="mt-2 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white outline-none focus:border-amber-400"
-                    placeholder="factory"
-                >
-                <p v-if="form.errors.payroll_company_code" class="mt-1 text-sm text-rose-300">{{ form.errors.payroll_company_code }}</p>
+        <section class="surface-panel rounded-2xl p-5 sm:p-6">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-lg font-semibold text-white">{{ form.id ? "Edit mapping" : "Tambah mapping" }}</h2>
+                        <Tag v-if="form.id" value="Mode edit" severity="warn" />
+                    </div>
+                    <p class="mt-1 text-sm text-slate-500">Hubungkan company code dengan endpoint API payroll yang sesuai.</p>
+                </div>
+                <span class="hidden h-10 w-10 items-center justify-center rounded-xl bg-sky-400/10 text-sky-300 sm:flex">
+                    <i class="pi pi-link" />
+                </span>
             </div>
-            <div>
-                <label class="text-sm font-semibold text-slate-300" for="source-name">Nama sumber</label>
-                <input
-                    id="source-name"
-                    v-model="form.display_name"
-                    class="mt-2 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white outline-none focus:border-amber-400"
-                    placeholder="Factory"
-                >
-                <p v-if="form.errors.display_name" class="mt-1 text-sm text-rose-300">{{ form.errors.display_name }}</p>
-            </div>
-            <div class="md:col-span-2">
-                <label class="text-sm font-semibold text-slate-300" for="source-url">URL API payroll</label>
-                <input
-                    id="source-url"
-                    v-model="form.base_url"
-                    type="url"
-                    class="mt-2 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white outline-none focus:border-amber-400"
-                    placeholder="http://127.0.0.1:8000"
-                >
-                <p v-if="form.errors.base_url" class="mt-1 text-sm text-rose-300">{{ form.errors.base_url }}</p>
-            </div>
-            <label class="flex items-center gap-2 text-sm text-slate-300">
-                <input v-model="form.is_active" type="checkbox">
-                Mapping aktif
-            </label>
-            <p v-if="form.errors.is_active" class="text-sm text-rose-300">{{ form.errors.is_active }}</p>
-            <div class="flex flex-wrap gap-2 md:col-span-2">
-                <button type="submit" :disabled="form.processing" class="rounded-lg bg-amber-400 px-5 py-2 font-semibold text-slate-950 disabled:opacity-50">
-                    {{ form.processing ? "Menyimpan..." : (form.id ? "Simpan perubahan" : "Tambah mapping") }}
-                </button>
-                <button v-if="form.id" type="button" class="rounded-lg border border-white/10 px-4 py-2 text-slate-300" @click="resetForm">
-                    Batal edit
-                </button>
-            </div>
-        </form>
 
-        <div class="overflow-x-auto rounded-2xl border border-white/10 bg-slate-900">
-            <table class="min-w-full text-left text-sm">
-                <thead class="bg-white/5 text-slate-400">
-                    <tr>
-                        <th class="px-4 py-3">DB code</th>
-                        <th class="px-4 py-3">Nama</th>
-                        <th class="px-4 py-3">URL API</th>
-                        <th class="px-4 py-3">User</th>
-                        <th class="px-4 py-3">Status</th>
-                        <th class="px-4 py-3">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-white/5">
-                    <tr v-for="source in sources" :key="source.id" class="text-slate-300">
-                        <td class="px-4 py-3 font-mono text-amber-300">{{ source.payroll_company_code }}</td>
-                        <td class="px-4 py-3 font-medium text-white">{{ source.display_name }}</td>
-                        <td class="max-w-md break-all px-4 py-3">{{ source.base_url }}</td>
-                        <td class="px-4 py-3">{{ source.user_count }}</td>
-                        <td class="px-4 py-3">
-                            <span :class="source.is_active ? 'text-emerald-300' : 'text-rose-300'">
-                                {{ source.is_active ? "Aktif" : "Nonaktif" }}
-                            </span>
-                        </td>
-                        <td class="px-4 py-3">
-                            <div class="flex flex-wrap gap-2">
-                                <button type="button" class="rounded bg-amber-400/15 px-3 py-1.5 text-amber-200" @click="edit(source)">Edit</button>
-                                <button type="button" class="rounded bg-rose-500/15 px-3 py-1.5 text-rose-200" @click="remove(source)">Hapus</button>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr v-if="sources.length === 0">
-                        <td colspan="6" class="px-4 py-8 text-center text-slate-500">Belum ada mapping sumber payroll.</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        <p v-if="form.errors.source" class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200">
+            <form class="mt-5 grid gap-4 lg:grid-cols-2" @submit.prevent="submit">
+                <label class="block">
+                    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">Payroll company code</span>
+                    <InputText
+                        id="payroll-company-code"
+                        v-model="form.payroll_company_code"
+                        placeholder="factory"
+                        fluid
+                        :invalid="Boolean(form.errors.payroll_company_code)"
+                    />
+                    <small v-if="form.errors.payroll_company_code" class="mt-1 block text-rose-300">
+                        {{ form.errors.payroll_company_code }}
+                    </small>
+                </label>
+
+                <label class="block">
+                    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">Nama sumber</span>
+                    <InputText
+                        id="source-name"
+                        v-model="form.display_name"
+                        placeholder="Factory"
+                        fluid
+                        :invalid="Boolean(form.errors.display_name)"
+                    />
+                    <small v-if="form.errors.display_name" class="mt-1 block text-rose-300">
+                        {{ form.errors.display_name }}
+                    </small>
+                </label>
+
+                <label class="block lg:col-span-2">
+                    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">URL API payroll</span>
+                    <InputText
+                        id="source-url"
+                        v-model="form.base_url"
+                        type="url"
+                        placeholder="http://127.0.0.1:8000"
+                        fluid
+                        :invalid="Boolean(form.errors.base_url)"
+                    >
+                        <template #prefix>
+                            <i class="pi pi-globe text-slate-500" />
+                        </template>
+                    </InputText>
+                    <small v-if="form.errors.base_url" class="mt-1 block text-rose-300">
+                        {{ form.errors.base_url }}
+                    </small>
+                </label>
+
+                <div class="flex items-center justify-between gap-4 rounded-xl border border-white/8 bg-white/[0.025] px-4 py-3 lg:col-span-2">
+                    <div>
+                        <p class="text-sm font-medium text-white">Mapping aktif</p>
+                        <p class="mt-0.5 text-xs text-slate-500">Mapping aktif dapat dipakai untuk proses integrasi payroll.</p>
+                        <small v-if="form.errors.is_active" class="mt-1 block text-rose-300">{{ form.errors.is_active }}</small>
+                    </div>
+                    <ToggleSwitch v-model="form.is_active" />
+                </div>
+
+                <div class="flex flex-wrap gap-2 lg:col-span-2">
+                    <Button
+                        type="submit"
+                        :label="form.processing ? 'Menyimpan...' : (form.id ? 'Simpan perubahan' : 'Tambah mapping')"
+                        :icon="form.id ? 'pi pi-check' : 'pi pi-plus'"
+                        :loading="form.processing"
+                        :disabled="form.processing"
+                    />
+                    <Button
+                        v-if="form.id"
+                        type="button"
+                        label="Batal edit"
+                        icon="pi pi-times"
+                        severity="secondary"
+                        outlined
+                        @click="resetForm"
+                    />
+                </div>
+            </form>
+        </section>
+
+        <Message v-if="form.errors.source" severity="error" :closable="false">
             {{ form.errors.source }}
-        </p>
+        </Message>
+
+        <section class="surface-panel overflow-hidden rounded-2xl">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/8 px-5 py-4 sm:px-6">
+                <div>
+                    <h2 class="font-semibold text-white">Mapping tersimpan</h2>
+                    <p class="mt-1 text-xs text-slate-500">Kelola endpoint berdasarkan company code.</p>
+                </div>
+                <Tag :value="`${sources.length} mapping`" severity="secondary" />
+            </div>
+
+            <DataTable :value="sources" data-key="id" striped-rows scrollable>
+                <Column header="Company code" style="min-width: 11rem">
+                    <template #body="{ data }">
+                        <Tag :value="data.payroll_company_code" severity="warn" />
+                    </template>
+                </Column>
+                <Column header="Nama" style="min-width: 11rem">
+                    <template #body="{ data }">
+                        <span class="font-semibold text-white">{{ data.display_name }}</span>
+                    </template>
+                </Column>
+                <Column header="URL API" style="min-width: 18rem">
+                    <template #body="{ data }">
+                        <div class="flex items-center gap-2">
+                            <i class="pi pi-globe text-xs text-slate-600" />
+                            <span class="break-all text-xs text-slate-400">{{ data.base_url }}</span>
+                        </div>
+                    </template>
+                </Column>
+                <Column header="User" style="min-width: 7rem">
+                    <template #body="{ data }">
+                        <div class="flex items-center gap-2">
+                            <i class="pi pi-users text-xs text-slate-600" />
+                            <span class="text-slate-300">{{ data.user_count }}</span>
+                        </div>
+                    </template>
+                </Column>
+                <Column header="Status" style="min-width: 8rem">
+                    <template #body="{ data }">
+                        <Tag
+                            :value="data.is_active ? 'Aktif' : 'Nonaktif'"
+                            :severity="data.is_active ? 'success' : 'danger'"
+                        />
+                    </template>
+                </Column>
+                <Column header="Aksi" frozen align-frozen="right" style="min-width: 10rem">
+                    <template #body="{ data }">
+                        <div class="flex gap-1">
+                            <Button label="Edit" icon="pi pi-pencil" severity="warn" text size="small" @click="edit(data)" />
+                            <Button label="Hapus" icon="pi pi-trash" severity="danger" text size="small" @click="remove(data)" />
+                        </div>
+                    </template>
+                </Column>
+
+                <template #empty>
+                    <div class="flex flex-col items-center px-6 py-14 text-center">
+                        <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/5 text-slate-500">
+                            <i class="pi pi-database text-xl" />
+                        </span>
+                        <p class="mt-4 text-sm font-semibold text-slate-200">Belum ada mapping payroll</p>
+                        <p class="mt-1 text-xs text-slate-500">Tambahkan mapping pertama menggunakan formulir di atas.</p>
+                    </div>
+                </template>
+            </DataTable>
+        </section>
     </AppLayout>
 </template>

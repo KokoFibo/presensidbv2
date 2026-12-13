@@ -1,5 +1,8 @@
 <script setup>
 import { Head, useForm } from "@inertiajs/vue3";
+import Button from "primevue/button";
+import InputText from "primevue/inputtext";
+import Password from "primevue/password";
 import AuthCard from "./AuthCard.vue";
 
 const props = defineProps({
@@ -23,26 +26,58 @@ function submit() {
 
 <template>
     <Head title="Reset Password" />
-    <AuthCard title="Reset password" description="Gunakan password baru yang kuat.">
-        <form class="space-y-4" @submit.prevent="submit">
+    <AuthCard title="Buat password baru" description="Gunakan password yang kuat dan belum pernah dipakai.">
+        <form class="space-y-5" @submit.prevent="submit">
             <input v-model="form.token" type="hidden">
-            <div>
-                <label class="text-sm text-slate-300" for="email">Email</label>
-                <input id="email" v-model="form.email" type="email" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white outline-none focus:border-amber-400" required>
-                <p v-if="form.errors.email" class="mt-1 text-sm text-rose-300">{{ form.errors.email }}</p>
-            </div>
-            <div>
-                <label class="text-sm text-slate-300" for="password">Password baru</label>
-                <input id="password" v-model="form.password" type="password" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white outline-none focus:border-amber-400" required>
-                <p v-if="form.errors.password" class="mt-1 text-sm text-rose-300">{{ form.errors.password }}</p>
-            </div>
-            <div>
-                <label class="text-sm text-slate-300" for="password_confirmation">Konfirmasi password</label>
-                <input id="password_confirmation" v-model="form.password_confirmation" type="password" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white outline-none focus:border-amber-400" required>
-            </div>
-            <button type="submit" :disabled="form.processing" class="w-full rounded-lg bg-amber-400 px-4 py-2.5 font-semibold text-slate-950 disabled:opacity-60">
-                Simpan password
-            </button>
+
+            <label class="block">
+                <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">Email</span>
+                <InputText
+                    id="email"
+                    v-model="form.email"
+                    type="email"
+                    required
+                    fluid
+                    :invalid="Boolean(form.errors.email)"
+                />
+                <small v-if="form.errors.email" class="mt-1 block text-rose-300">{{ form.errors.email }}</small>
+            </label>
+
+            <label class="block">
+                <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">Password baru</span>
+                <Password
+                    id="password"
+                    v-model="form.password"
+                    autocomplete="new-password"
+                    toggle-mask
+                    required
+                    fluid
+                    :invalid="Boolean(form.errors.password)"
+                />
+                <small v-if="form.errors.password" class="mt-1 block text-rose-300">{{ form.errors.password }}</small>
+            </label>
+
+            <label class="block">
+                <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">Konfirmasi password</span>
+                <Password
+                    id="password_confirmation"
+                    v-model="form.password_confirmation"
+                    autocomplete="new-password"
+                    toggle-mask
+                    required
+                    fluid
+                    :feedback="false"
+                />
+            </label>
+
+            <Button
+                type="submit"
+                label="Simpan password"
+                icon="pi pi-check"
+                :loading="form.processing"
+                :disabled="form.processing"
+                class="w-full"
+            />
         </form>
     </AuthCard>
 </template>

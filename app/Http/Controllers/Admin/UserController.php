@@ -15,7 +15,12 @@ class UserController extends Controller
     {
         $search = trim((string) $request->query('search', ''));
         $company = trim((string) $request->query('company', ''));
+        $dbCode = trim((string) $request->query('db_code', ''));
         $incompleteOnly = $request->boolean('incomplete');
+        $sortableColumns = ['name', 'nip', 'email', 'company_name', 'db_code', 'role', 'outsource'];
+        $requestedSort = (string) $request->query('sort', 'updated_at');
+        $sort = in_array($requestedSort, $sortableColumns, true) ? $requestedSort : 'updated_at';
+        $direction = strtolower((string) $request->query('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
 
         $users = User::query()
             ->when($search !== '', function ($query) use ($search): void {
@@ -26,6 +31,7 @@ class UserController extends Controller
                 });
             })
             ->when($company !== '', fn ($query) => $query->where('company_name', $company))
+            ->when($dbCode !== '', fn ($query) => $query->where('db_code', $dbCode))
             ->when($incompleteOnly, function ($query): void {
                 $query->where(function ($query): void {
                     $query->whereNull('email')
@@ -34,7 +40,7 @@ class UserController extends Controller
                         ->orWhere('company_name', '');
                 });
             })
-            ->latest('updated_at')
+            ->orderBy($sort, $direction)
             ->paginate(15)
             ->withQueryString();
 
@@ -45,10 +51,19 @@ class UserController extends Controller
                 ->distinct()
                 ->orderBy('company_name')
                 ->pluck('company_name'),
+            'dbCodes' => User::query()
+                ->whereNotNull('db_code')
+                ->where('db_code', '!=', '')
+                ->distinct()
+                ->orderBy('db_code')
+                ->pluck('db_code'),
             'filters' => [
                 'search' => $search,
                 'company' => $company,
+                'db_code' => $dbCode,
                 'incomplete' => $incompleteOnly,
+                'sort' => $sort,
+                'direction' => $direction,
             ],
         ]);
     }
