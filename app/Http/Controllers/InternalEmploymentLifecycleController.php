@@ -50,6 +50,12 @@ class InternalEmploymentLifecycleController extends Controller
                 'user_found' => true,
                 'user_id' => $user->id,
                 'email' => $email,
+                'original_email' => $user->email,
+                'name' => $user->name,
+                'role' => $user->role,
+                'language' => $user->language,
+                'outsource' => $user->outsource,
+                'company_name' => $user->company_name,
                 'deleted' => true,
             ];
             $user->forceDelete();

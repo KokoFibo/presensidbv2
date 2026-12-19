@@ -13,7 +13,7 @@ class PayrollApiSource extends Model
 
     protected $fillable = [
         'id',
-        'payroll_company_code',
+        'tenant_code',
         'display_name',
         'base_url',
         'is_active',
@@ -32,7 +32,7 @@ class PayrollApiSource extends Model
             if (blank($source->id)) {
                 $source->id = Uuid::uuid5(
                     Uuid::NAMESPACE_URL,
-                    'presensi-api:'.$source->payroll_company_code,
+                    'presensi-api:'.$source->tenant_code,
                 )->toString();
             }
         });

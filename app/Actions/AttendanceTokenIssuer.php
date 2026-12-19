@@ -16,7 +16,7 @@ class AttendanceTokenIssuer
     public function issue(User $user): array
     {
         $source = PayrollApiSource::query()
-            ->where('payroll_company_code', $user->db_code)
+            ->where('tenant_code', $user->db_code)
             ->where('is_active', true)
             ->first();
 

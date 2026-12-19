@@ -14,7 +14,7 @@ beforeEach(function () {
 
     PayrollApiSource::query()->create([
         'id' => '11111111-1111-4111-8111-111111111111',
-        'payroll_company_code' => 'factory',
+        'tenant_code' => 'factory',
         'display_name' => 'Factory',
         'base_url' => 'https://payroll-factory.test',
         'is_active' => true,
@@ -144,7 +144,7 @@ test('employee context is isolated to the developer token that selected it', fun
 test('developer can switch db_code and nip without clearing the current context first', function () {
     PayrollApiSource::query()->create([
         'id' => '22222222-2222-4222-8222-222222222222',
-        'payroll_company_code' => 'office',
+        'tenant_code' => 'office',
         'display_name' => 'Office',
         'base_url' => 'https://payroll-office.test',
         'is_active' => true,

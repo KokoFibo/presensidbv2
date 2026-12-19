@@ -18,10 +18,10 @@ class DeveloperEmployeeContextController extends Controller
         $activeCodes = PayrollApiSource::query()
             ->where('is_active', true)
             ->orderBy('display_name')
-            ->get(['payroll_company_code', 'display_name']);
+            ->get(['tenant_code', 'display_name']);
 
         $companyNames = User::query()
-            ->whereIn('db_code', $activeCodes->pluck('payroll_company_code'))
+            ->whereIn('db_code', $activeCodes->pluck('tenant_code'))
             ->where('role', '<', 8)
             ->where('is_active', true)
             ->whereNotNull('nip')
@@ -34,8 +34,8 @@ class DeveloperEmployeeContextController extends Controller
         return response()->json([
             'companies' => $activeCodes
                 ->map(fn (PayrollApiSource $source): array => [
-                    'db_code' => $source->payroll_company_code,
-                    'name' => $companyNames[$source->payroll_company_code] ?? $source->display_name,
+                    'db_code' => $source->tenant_code,
+                    'name' => $companyNames[$source->tenant_code] ?? $source->display_name,
                 ])
                 ->values(),
         ]);
@@ -158,7 +158,7 @@ class DeveloperEmployeeContextController extends Controller
     private function assertActiveSource(string $dbCode): void
     {
         $valid = PayrollApiSource::query()
-            ->where('payroll_company_code', $dbCode)
+            ->where('tenant_code', $dbCode)
             ->where('is_active', true)
             ->exists();
 

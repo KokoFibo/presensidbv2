@@ -31,7 +31,7 @@ test('resignation permanently deletes the account and revokes access', function 
     $this->withHeader('X-Presensi-Service-Token', 'service-token')
         ->postJson('/api/v1/internal/employees/deactivate', [
             'operation_id' => 'operation-1',
-            'payroll_company_code' => 'factory',
+            'tenant_code' => 'factory',
             'db_code' => 'factory',
             'nip' => 1001,
             'email' => 'employee@example.com',
@@ -67,6 +67,8 @@ test('blacklist updates the email before permanently deleting the account', func
         ])
         ->assertOk()
         ->assertJsonPath('email', 'new@example.com')
+        ->assertJsonPath('original_email', 'old@example.com')
+        ->assertJsonPath('role', 3)
         ->assertJsonPath('deleted', true);
 
     $this->assertDatabaseMissing('users', ['id' => $user->id]);
