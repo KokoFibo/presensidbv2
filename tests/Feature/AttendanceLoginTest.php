@@ -16,7 +16,7 @@ beforeEach(function () {
 test('login by email alone resolves attendance source and can refresh it', function () {
     PayrollApiSource::query()->create([
         'id' => '11111111-1111-4111-8111-111111111111',
-        'payroll_company_code' => 'factory',
+        'tenant_code' => 'factory',
         'display_name' => 'Factory',
         'base_url' => 'https://payroll-factory.test',
         'is_active' => true,

@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DeveloperEmployeeContextController;
 use App\Http\Controllers\InternalApplicantProvisioningController;
+use App\Http\Controllers\InternalBlacklistRecoveryController;
 use App\Http\Controllers\InternalEmploymentLifecycleController;
 use App\Http\Controllers\InternalReinstatementController;
 use App\Http\Controllers\InternalWorkflowRoleController;
@@ -20,6 +21,8 @@ Route::prefix('v1/internal')
             ->name('api.internal.applicant-provisioning.destroy');
         Route::post('/employees/deactivate', [InternalEmploymentLifecycleController::class, 'deactivate'])
             ->name('api.internal.employees.deactivate');
+        Route::post('/employees/recreate-blacklisted', InternalBlacklistRecoveryController::class)
+            ->name('api.internal.employees.recreate-blacklisted');
         Route::post('/employees/update-email', [InternalEmploymentLifecycleController::class, 'updateEmail'])
             ->name('api.internal.employees.update-email');
         Route::post('/reinstatements', InternalReinstatementController::class)

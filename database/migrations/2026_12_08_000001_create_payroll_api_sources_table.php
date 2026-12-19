@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('payroll_api_sources', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->string('payroll_company_code', 50)->unique();
+            $table->string('tenant_code', 50)->unique();
             $table->string('display_name', 100);
             $table->string('base_url', 500);
             $table->boolean('is_active')->default(true)->index();

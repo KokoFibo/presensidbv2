@@ -25,17 +25,17 @@ class PayrollApiSourceController extends Controller
 
         return Inertia::render('PayrollSourcesPage', [
             'sources' => PayrollApiSource::query()
-                ->orderBy('payroll_company_code')
+                ->orderBy('tenant_code')
                 ->get()
                 ->map(fn (PayrollApiSource $source): array => [
                     ...$source->only([
                         'id',
-                        'payroll_company_code',
+                        'tenant_code',
                         'display_name',
                         'base_url',
                         'is_active',
                     ]),
-                    'user_count' => (int) ($userCounts[$source->payroll_company_code] ?? 0),
+                    'user_count' => (int) ($userCounts[$source->tenant_code] ?? 0),
                 ]),
         ]);
     }
@@ -52,18 +52,18 @@ class PayrollApiSourceController extends Controller
     public function update(Request $request, PayrollApiSource $payrollApiSource): RedirectResponse
     {
         $data = $this->validated($request, $payrollApiSource);
-        $previousCode = $payrollApiSource->payroll_company_code;
+        $previousCode = $payrollApiSource->tenant_code;
 
-        if ($previousCode !== $data['payroll_company_code'] && User::query()->where('db_code', $previousCode)->exists()) {
+        if ($previousCode !== $data['tenant_code'] && User::query()->where('db_code', $previousCode)->exists()) {
             throw ValidationException::withMessages([
-                'payroll_company_code' => 'DB code yang masih dipakai user tidak dapat diubah. Nonaktifkan mapping lama atau pindahkan user terlebih dahulu.',
+                'tenant_code' => 'DB code yang masih dipakai user tidak dapat diubah. Nonaktifkan mapping lama atau pindahkan user terlebih dahulu.',
             ]);
         }
 
-        if ($previousCode !== $data['payroll_company_code']) {
+        if ($previousCode !== $data['tenant_code']) {
             $data['id'] = Uuid::uuid5(
                 Uuid::NAMESPACE_URL,
-                'presensi-api:'.$data['payroll_company_code'],
+                'presensi-api:'.$data['tenant_code'],
             )->toString();
         }
 
@@ -74,7 +74,7 @@ class PayrollApiSourceController extends Controller
 
     public function destroy(PayrollApiSource $payrollApiSource): RedirectResponse
     {
-        if (User::query()->where('db_code', $payrollApiSource->payroll_company_code)->exists()) {
+        if (User::query()->where('db_code', $payrollApiSource->tenant_code)->exists()) {
             throw ValidationException::withMessages([
                 'source' => 'Mapping tidak dapat dihapus karena masih dipakai user. Nonaktifkan mapping tersebut.',
             ]);
@@ -86,18 +86,24 @@ class PayrollApiSourceController extends Controller
     }
 
     /**
-     * @return array{payroll_company_code: string, display_name: string, base_url: string, is_active: bool}
+     * @return array{tenant_code: string, display_name: string, base_url: string, is_active: bool}
      */
     private function validated(Request $request, ?PayrollApiSource $source = null): array
     {
+        if ($request->filled('tenant_code')) {
+            $request->merge([
+                'tenant_code' => TenantCode::canonical((string) $request->input('tenant_code')),
+            ]);
+        }
+
         $data = $request->validate([
-            'payroll_company_code' => [
+            'tenant_code' => [
                 'required',
                 'string',
                 'max:50',
                 'alpha_dash:ascii',
                 Rule::in(TenantCode::all()),
-                Rule::unique(PayrollApiSource::class, 'payroll_company_code')->ignore($source?->id),
+                Rule::unique(PayrollApiSource::class, 'tenant_code')->ignore($source?->id),
             ],
             'display_name' => ['required', 'string', 'max:100'],
             'base_url' => ['required', 'url:http,https', 'max:500'],
@@ -106,7 +112,6 @@ class PayrollApiSourceController extends Controller
 
         return [
             ...$data,
-            'payroll_company_code' => TenantCode::canonical($data['payroll_company_code']),
             'display_name' => trim($data['display_name']),
             'base_url' => rtrim(trim($data['base_url']), '/'),
         ];

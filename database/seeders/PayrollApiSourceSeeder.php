@@ -29,7 +29,7 @@ class PayrollApiSourceSeeder extends Seeder
             ],
         ] as $code => $source) {
             PayrollApiSource::query()->updateOrCreate(
-                ['payroll_company_code' => $code],
+                ['tenant_code' => $code],
                 [
                     'id' => Uuid::uuid5(Uuid::NAMESPACE_URL, 'presensi-api:'.$code)->toString(),
                     'display_name' => $source['display_name'],

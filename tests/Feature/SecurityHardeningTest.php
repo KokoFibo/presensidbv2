@@ -27,7 +27,7 @@ test('temporary password login can only change the password first', function () 
     ]);
     PayrollApiSource::query()->create([
         'id' => '11111111-1111-4111-8111-111111111111',
-        'payroll_company_code' => 'factory',
+        'tenant_code' => 'factory',
         'display_name' => 'Factory',
         'base_url' => 'https://payroll.test',
         'is_active' => true,

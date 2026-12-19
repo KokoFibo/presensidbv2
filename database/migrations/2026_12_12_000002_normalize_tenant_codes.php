@@ -28,10 +28,10 @@ return new class extends Migration
         DB::statement('UPDATE users SET outsource = 1 - outsource WHERE outsource IN (0, 1)');
 
         $sources = DB::table('payroll_api_sources')->get()
-            ->groupBy(fn (object $source): string => TenantCode::canonical((string) $source->payroll_company_code));
+            ->groupBy(fn (object $source): string => TenantCode::canonical((string) $source->tenant_code));
 
         foreach ($sources as $newCode => $group) {
-            $keep = $group->firstWhere('payroll_company_code', $newCode) ?? $group->first();
+            $keep = $group->firstWhere('tenant_code', $newCode) ?? $group->first();
 
             DB::table('payroll_api_sources')
                 ->whereIn('id', $group->pluck('id')->reject(fn ($id): bool => $id === $keep->id))
@@ -40,7 +40,7 @@ return new class extends Migration
                 ->where('id', $keep->id)
                 ->update([
                     'id' => Uuid::uuid5(Uuid::NAMESPACE_URL, 'presensi-api:'.$newCode)->toString(),
-                    'payroll_company_code' => $newCode,
+                    'tenant_code' => $newCode,
                     'updated_at' => now(),
                 ]);
         }

@@ -26,10 +26,10 @@ class UserImportController extends Controller
             'duplicates' => $importer->duplicates(),
             'sources' => PayrollApiSource::query()
                 ->where('is_active', true)
-                ->orderBy('payroll_company_code')
-                ->get(['payroll_company_code', 'display_name', 'base_url'])
+                ->orderBy('tenant_code')
+                ->get(['tenant_code', 'display_name', 'base_url'])
                 ->map(fn (PayrollApiSource $source): array => [
-                    'db_code' => $source->payroll_company_code,
+                    'db_code' => $source->tenant_code,
                     'display_name' => $source->display_name,
                     'base_url' => $source->base_url,
                 ])

@@ -18,14 +18,14 @@ beforeEach(function (): void {
 test('payroll source seeder defines the four canonical tenant codes', function () {
     $this->seed(PayrollApiSourceSeeder::class);
 
-    expect(PayrollApiSource::query()->orderBy('payroll_company_code')->pluck('payroll_company_code')->all())
+    expect(PayrollApiSource::query()->orderBy('tenant_code')->pluck('tenant_code')->all())
         ->toBe(['baiv2', 'factoryv2', 'officev2', 'stiv2']);
 });
 
 test('factory can assign workflow role and the tenant token carries role and outsource', function () {
     PayrollApiSource::query()->create([
         'id' => '11111111-1111-4111-8111-111111111111',
-        'payroll_company_code' => 'factoryv2',
+        'tenant_code' => 'factoryv2',
         'display_name' => 'Factory V2',
         'base_url' => 'https://factoryv2.test',
         'is_active' => true,

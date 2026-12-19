@@ -17,7 +17,7 @@ defineProps({
 
 const confirm = useConfirm();
 const form = useForm({
-    payroll_company_code: "",
+    tenant_code: "",
     display_name: "",
     base_url: "",
     is_active: true,
@@ -50,7 +50,7 @@ function edit(source) {
     form.clearErrors();
     Object.assign(form, {
         id: source.id,
-        payroll_company_code: source.payroll_company_code,
+        tenant_code: source.tenant_code,
         display_name: source.display_name,
         base_url: source.base_url,
         is_active: source.is_active,
@@ -60,7 +60,7 @@ function edit(source) {
 function remove(source) {
     confirm.require({
         header: "Hapus mapping payroll",
-        message: `Hapus mapping ${source.payroll_company_code}? Pastikan mapping tidak sedang dipakai user.`,
+        message: `Hapus mapping ${source.tenant_code}? Pastikan mapping tidak sedang dipakai user.`,
         icon: "pi pi-trash",
         rejectProps: {
             label: "Batal",
@@ -97,16 +97,16 @@ function remove(source) {
 
             <form class="mt-5 grid gap-4 lg:grid-cols-2" @submit.prevent="submit">
                 <label class="block">
-                    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">Payroll company code</span>
+                    <span class="mb-2 block text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">Tenant code</span>
                     <InputText
-                        id="payroll-company-code"
-                        v-model="form.payroll_company_code"
+                        id="tenant-code"
+                        v-model="form.tenant_code"
                         placeholder="factory"
                         fluid
-                        :invalid="Boolean(form.errors.payroll_company_code)"
+                        :invalid="Boolean(form.errors.tenant_code)"
                     />
-                    <small v-if="form.errors.payroll_company_code" class="mt-1 block text-rose-300">
-                        {{ form.errors.payroll_company_code }}
+                    <small v-if="form.errors.tenant_code" class="mt-1 block text-rose-300">
+                        {{ form.errors.tenant_code }}
                     </small>
                 </label>
 
@@ -189,7 +189,7 @@ function remove(source) {
             <DataTable :value="sources" data-key="id" striped-rows scrollable>
                 <Column header="Company code" style="min-width: 11rem">
                     <template #body="{ data }">
-                        <Tag :value="data.payroll_company_code" severity="warn" />
+                        <Tag :value="data.tenant_code" severity="warn" />
                     </template>
                 </Column>
                 <Column header="Nama" style="min-width: 11rem">
