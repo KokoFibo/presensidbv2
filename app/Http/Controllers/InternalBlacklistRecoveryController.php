@@ -7,6 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -21,7 +22,7 @@ class InternalBlacklistRecoveryController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
             'company_name' => ['nullable', 'string', 'max:255'],
-            'role' => ['nullable', 'integer', 'between:1,7'],
+            'role' => ['nullable', 'integer', Rule::in(User::ROLES)],
             'language' => ['nullable', 'string', 'max:16'],
             'outsource' => ['nullable', 'integer', 'between:0,1'],
         ]);

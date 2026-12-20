@@ -14,6 +14,21 @@ use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
+    public const ROLE_EMPLOYEE = 1;
+
+    public const ROLE_SUPERVISOR = 3;
+
+    public const ROLE_MANAGER = 4;
+
+    public const ROLE_DEVELOPER = 8;
+
+    public const ROLES = [
+        self::ROLE_EMPLOYEE,
+        self::ROLE_SUPERVISOR,
+        self::ROLE_MANAGER,
+        self::ROLE_DEVELOPER,
+    ];
+
     use HasApiTokens, SoftDeletes;
 
     /** @use HasFactory<UserFactory> */

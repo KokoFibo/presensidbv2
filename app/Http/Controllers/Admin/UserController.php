@@ -3,9 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\PayrollApiSource;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -55,8 +60,16 @@ class UserController extends Controller
                 ->whereNotNull('db_code')
                 ->where('db_code', '!=', '')
                 ->distinct()
-                ->orderBy('db_code')
-                ->pluck('db_code'),
+                ->pluck('db_code')
+                ->merge(
+                    PayrollApiSource::query()
+                        ->whereNotNull('tenant_code')
+                        ->where('tenant_code', '!=', '')
+                        ->pluck('tenant_code'),
+                )
+                ->unique()
+                ->sort()
+                ->values(),
             'filters' => [
                 'search' => $search,
                 'company' => $company,
@@ -75,5 +88,99 @@ class UserController extends Controller
         $user->forceDelete();
 
         return back()->with('success', 'User berhasil dihapus.');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validatedData($request);
+
+        $data['email_verified_at'] = now();
+
+        User::query()->create($data);
+
+        return back()->with('success', 'User berhasil dibuat.');
+    }
+
+    public function update(Request $request, User $user): RedirectResponse
+    {
+        $data = $this->validatedData($request, $user);
+
+        if ($request->user()->is($user) && (
+            ! $data['is_active']
+            || (int) $data['role'] < 8
+        )) {
+            throw ValidationException::withMessages([
+                'role' => 'Akun developer yang sedang digunakan tetap harus aktif dan memiliki role developer.',
+            ]);
+        }
+
+        $passwordChanged = filled($data['password'] ?? null);
+        if (! $passwordChanged) {
+            unset($data['password']);
+        }
+
+        $emailChanged = mb_strtolower((string) $user->email) !== $data['email'];
+        $accessChanged = $passwordChanged
+            || ! $data['is_active']
+            || (int) $user->role !== (int) $data['role'];
+
+        if ($emailChanged) {
+            $data['email_verified_at'] = now();
+        }
+
+        DB::transaction(function () use ($user, $data, $accessChanged): void {
+            $user->update($data);
+
+            if ($accessChanged) {
+                $user->tokens()->delete();
+            }
+        });
+
+        return back()->with('success', 'User berhasil diperbarui.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validatedData(Request $request, ?User $user = null): array
+    {
+        $request->merge([
+            'email' => mb_strtolower(trim((string) $request->input('email'))),
+            'db_code' => mb_strtolower(trim((string) $request->input('db_code'))),
+            'company_name' => filled($request->input('company_name'))
+                ? trim((string) $request->input('company_name'))
+                : null,
+            'language' => trim((string) $request->input('language', 'Id')) ?: 'Id',
+        ]);
+
+        $passwordRules = $user === null
+            ? ['required', 'string', 'confirmed', Password::min(12)->letters()->mixedCase()->numbers()->symbols()]
+            : ['nullable', 'string', 'confirmed', Password::min(12)->letters()->mixedCase()->numbers()->symbols()];
+
+        return $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique(User::class, 'email')->ignore($user?->id),
+            ],
+            'password' => $passwordRules,
+            'company_name' => ['nullable', 'string', 'max:255'],
+            'db_code' => ['required', 'string', 'max:50'],
+            'nip' => [
+                'required',
+                'integer',
+                'min:1',
+                Rule::unique(User::class, 'nip')
+                    ->where(fn ($query) => $query->where('db_code', mb_strtolower(trim((string) $request->input('db_code')))))
+                    ->ignore($user?->id),
+            ],
+            'role' => ['required', 'integer', Rule::in(User::ROLES)],
+            'language' => ['required', 'string', 'max:16'],
+            'outsource' => ['required', 'integer', 'between:0,1'],
+            'is_active' => ['required', 'boolean'],
+            'must_change_password' => ['required', 'boolean'],
+        ]);
     }
 }

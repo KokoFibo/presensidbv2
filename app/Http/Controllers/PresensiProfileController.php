@@ -93,8 +93,9 @@ class PresensiProfileController extends Controller
                 ...$user->toArray(),
                 'initials' => $user->initials(),
                 'role_label' => match (true) {
-                    (int) $user->role >= 8 => 'Developer',
-                    (int) $user->role >= 5 => 'Administrator',
+                    (int) $user->role === User::ROLE_DEVELOPER => 'Developer',
+                    (int) $user->role === User::ROLE_MANAGER => 'Manager',
+                    (int) $user->role === User::ROLE_SUPERVISOR => 'Supervisor',
                     default => 'Karyawan',
                 },
             ],

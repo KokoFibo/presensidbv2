@@ -112,7 +112,7 @@ class UserController extends Controller
                 'min:1',
                 Rule::unique(User::class)->where('db_code', mb_strtolower((string) $request->input('db_code'))),
             ],
-            'role' => ['required', 'integer', 'between:1,8'],
+            'role' => ['required', 'integer', Rule::in(User::ROLES)],
             'language' => ['required', 'string', 'max:16'],
             'outsource' => ['required', 'integer', 'between:0,1'],
             'company_name' => ['nullable', 'string', 'max:255'],
