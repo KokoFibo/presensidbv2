@@ -15,6 +15,7 @@ Route::middleware(['auth', 'verified', 'developer'])->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
+    Route::post('/users', [UserController::class, 'store'])->name('users.store');
     Route::get('/payroll-sources', [PayrollApiSourceController::class, 'index'])
         ->name('payroll-sources.index');
     Route::post('/payroll-sources', [PayrollApiSourceController::class, 'store'])
@@ -31,6 +32,7 @@ Route::middleware(['auth', 'verified', 'developer'])->group(function (): void {
         ->middleware('throttle:1,5')
         ->name('users.import.database');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+    Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
 
     Route::redirect('/settings', '/settings/profile');
     Route::get('/settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');

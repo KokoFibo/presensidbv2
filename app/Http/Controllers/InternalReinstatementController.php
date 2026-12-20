@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -24,7 +25,7 @@ class InternalReinstatementController extends Controller
             'new_email' => ['required', 'email', 'max:255'],
             'company_name' => ['nullable', 'string', 'max:255'],
             'nip' => ['required', 'integer', 'min:1'],
-            'role' => ['nullable', 'integer', 'between:1,8'],
+            'role' => ['nullable', 'integer', Rule::in(User::ROLES)],
             'language' => ['nullable', 'string', 'max:16'],
             'outsource' => ['nullable', 'integer', 'between:0,1'],
         ]);

@@ -1,18 +1,23 @@
 <script setup>
-import { Head, router } from "@inertiajs/vue3";
+import { Head, router, useForm, usePage } from "@inertiajs/vue3";
 import Avatar from "primevue/avatar";
 import Button from "primevue/button";
 import Checkbox from "primevue/checkbox";
 import Column from "primevue/column";
 import DataTable from "primevue/datatable";
+import Dialog from "primevue/dialog";
 import IconField from "primevue/iconfield";
 import InputIcon from "primevue/inputicon";
+import InputNumber from "primevue/inputnumber";
 import InputText from "primevue/inputtext";
+import Message from "primevue/message";
 import Paginator from "primevue/paginator";
+import Password from "primevue/password";
 import Select from "primevue/select";
 import Tag from "primevue/tag";
+import ToggleSwitch from "primevue/toggleswitch";
 import { useConfirm } from "primevue/useconfirm";
-import { computed, reactive } from "vue";
+import { computed, reactive, ref } from "vue";
 import AppLayout from "./AppLayout.vue";
 
 const props = defineProps({
@@ -23,6 +28,7 @@ const props = defineProps({
 });
 
 const confirm = useConfirm();
+const page = usePage();
 const filters = reactive({
     search: props.filters.search || "",
     company: props.filters.company || "",
@@ -40,6 +46,97 @@ const activeFilterCount = computed(() => [
     filters.db_code,
     filters.incomplete,
 ].filter(Boolean).length);
+
+const currentUserId = computed(() => Number(page.props.auth?.user?.id));
+const userDialog = ref(false);
+const editingUser = ref(null);
+
+const baseRoleOptions = [
+    { label: "Karyawan", value: 1 },
+    { label: "Supervisor", value: 3 },
+    { label: "Manager", value: 4 },
+    { label: "Developer", value: 8 },
+];
+const roleOptions = computed(() => baseRoleOptions);
+const languageOptions = [
+    { label: "Indonesia", value: "Id" },
+    { label: "English", value: "En" },
+    { label: "中文", value: "Zh-CN" },
+];
+const outsourceOptions = [
+    { label: "Karyawan OS", value: 1 },
+    { label: "Karyawan Non OS", value: 0 },
+];
+
+function emptyUserForm() {
+    return {
+        name: "",
+        email: "",
+        password: "",
+        password_confirmation: "",
+        company_name: "",
+        db_code: "",
+        nip: null,
+        role: 1,
+        language: "Id",
+        outsource: 0,
+        is_active: true,
+        must_change_password: true,
+    };
+}
+
+const userForm = useForm(emptyUserForm());
+
+function fillUserForm(values) {
+    Object.assign(userForm, {
+        ...emptyUserForm(),
+        ...values,
+        password: "",
+        password_confirmation: "",
+    });
+    userForm.clearErrors();
+}
+
+function openCreateUser() {
+    editingUser.value = null;
+    fillUserForm({});
+    userDialog.value = true;
+}
+
+function openEditUser(user) {
+    editingUser.value = user;
+    fillUserForm({
+        name: user.name || "",
+        email: user.email || "",
+        company_name: user.company_name || "",
+        db_code: user.db_code || "",
+        nip: user.nip ?? null,
+        role: Number(user.role) || 1,
+        language: user.language || "Id",
+        outsource: Number(user.outsource) || 0,
+        is_active: Boolean(user.is_active),
+        must_change_password: Boolean(user.must_change_password),
+    });
+    userDialog.value = true;
+}
+
+function submitUser() {
+    const options = {
+        preserveScroll: true,
+        onSuccess: () => {
+            userDialog.value = false;
+            fillUserForm({});
+        },
+    };
+
+    if (editingUser.value) {
+        userForm.put(`/users/${editingUser.value.id}`, options);
+
+        return;
+    }
+
+    userForm.post("/users", options);
+}
 
 const sortDescription = computed(() => {
     if (filters.sort === "updated_at") {
@@ -128,6 +225,10 @@ function initials(name) {
 <template>
     <Head title="Users" />
     <AppLayout title="Users">
+        <Message v-if="page.props.flash?.success" severity="success" :closable="false">
+            {{ page.props.flash.success }}
+        </Message>
+
         <section class="surface-panel rounded-2xl p-5 sm:p-6">
             <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div>
@@ -137,9 +238,12 @@ function initials(name) {
                     </div>
                     <p class="mt-1 text-sm text-slate-500">Cari berdasarkan identitas, company, DB code, atau kelengkapan profil.</p>
                 </div>
-                <div class="flex items-center gap-2 text-xs text-slate-500">
-                    <i class="pi pi-database text-amber-300" />
-                    {{ users.total }} pengguna terdaftar
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="flex items-center gap-2 text-xs text-slate-500">
+                        <i class="pi pi-database text-amber-300" />
+                        {{ users.total }} pengguna terdaftar
+                    </span>
+                    <Button label="Tambah User" icon="pi pi-user-plus" @click="openCreateUser" />
                 </div>
             </div>
 
@@ -278,16 +382,27 @@ function initials(name) {
                         />
                     </template>
                 </Column>
-                <Column header="Aksi" frozen align-frozen="right" style="min-width: 7rem">
+                <Column header="Aksi" frozen align-frozen="right" style="min-width: 11rem">
                     <template #body="{ data }">
-                        <Button
-                            label="Hapus"
-                            icon="pi pi-trash"
-                            severity="danger"
-                            text
-                            size="small"
-                            @click="removeUser(data)"
-                        />
+                        <div class="flex items-center gap-1">
+                            <Button
+                                label="Edit"
+                                icon="pi pi-pencil"
+                                severity="secondary"
+                                text
+                                size="small"
+                                @click="openEditUser(data)"
+                            />
+                            <Button
+                                label="Hapus"
+                                icon="pi pi-trash"
+                                severity="danger"
+                                text
+                                size="small"
+                                :disabled="data.id === currentUserId"
+                                @click="removeUser(data)"
+                            />
+                        </div>
                     </template>
                 </Column>
 
@@ -323,5 +438,117 @@ function initials(name) {
                 />
             </div>
         </section>
+
+        <Dialog
+            v-model:visible="userDialog"
+            modal
+            :header="editingUser ? 'Edit User' : 'Tambah User'"
+            :style="{ width: 'min(94vw, 760px)' }"
+        >
+            <form class="grid gap-4 pt-2 sm:grid-cols-2" @submit.prevent="submitUser">
+                <Message v-if="Object.keys(userForm.errors).length" severity="error" :closable="false" class="sm:col-span-2">
+                    Periksa kembali data user yang ditandai.
+                </Message>
+
+                <label class="grid gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wide text-slate-400">Nama lengkap</span>
+                    <InputText v-model="userForm.name" required fluid :invalid="Boolean(userForm.errors.name)" />
+                    <small v-if="userForm.errors.name" class="text-rose-400">{{ userForm.errors.name }}</small>
+                </label>
+
+                <label class="grid gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wide text-slate-400">Email</span>
+                    <InputText v-model="userForm.email" type="email" required fluid :invalid="Boolean(userForm.errors.email)" />
+                    <small v-if="userForm.errors.email" class="text-rose-400">{{ userForm.errors.email }}</small>
+                </label>
+
+                <label class="grid gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wide text-slate-400">Company</span>
+                    <InputText v-model="userForm.company_name" fluid :invalid="Boolean(userForm.errors.company_name)" />
+                    <small v-if="userForm.errors.company_name" class="text-rose-400">{{ userForm.errors.company_name }}</small>
+                </label>
+
+                <label class="grid gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wide text-slate-400">DB code</span>
+                    <Select
+                        v-model="userForm.db_code"
+                        :options="dbCodes"
+                        placeholder="Pilih DB code"
+                        required
+                        filter
+                        filter-placeholder="Cari DB code"
+                        fluid
+                        :invalid="Boolean(userForm.errors.db_code)"
+                    />
+                    <small v-if="userForm.errors.db_code" class="text-rose-400">{{ userForm.errors.db_code }}</small>
+                </label>
+
+                <label class="grid gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wide text-slate-400">NIP</span>
+                    <InputNumber v-model="userForm.nip" :min="1" :use-grouping="false" required fluid :invalid="Boolean(userForm.errors.nip)" />
+                    <small v-if="userForm.errors.nip" class="text-rose-400">{{ userForm.errors.nip }}</small>
+                </label>
+
+                <label class="grid gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wide text-slate-400">Role</span>
+                    <Select v-model="userForm.role" :options="roleOptions" option-label="label" option-value="value" fluid />
+                    <small v-if="userForm.errors.role" class="text-rose-400">{{ userForm.errors.role }}</small>
+                </label>
+
+                <label class="grid gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wide text-slate-400">Bahasa</span>
+                    <Select v-model="userForm.language" :options="languageOptions" option-label="label" option-value="value" fluid />
+                    <small v-if="userForm.errors.language" class="text-rose-400">{{ userForm.errors.language }}</small>
+                </label>
+
+                <label class="grid gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wide text-slate-400">Tipe karyawan</span>
+                    <Select v-model="userForm.outsource" :options="outsourceOptions" option-label="label" option-value="value" fluid />
+                    <small v-if="userForm.errors.outsource" class="text-rose-400">{{ userForm.errors.outsource }}</small>
+                </label>
+
+                <label class="grid gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                        Password {{ editingUser ? "(kosongkan jika tidak diubah)" : "" }}
+                    </span>
+                    <Password v-model="userForm.password" toggle-mask :feedback="false" :required="!editingUser" fluid :invalid="Boolean(userForm.errors.password)" />
+                    <small v-if="userForm.errors.password" class="text-rose-400">{{ userForm.errors.password }}</small>
+                </label>
+
+                <label class="grid gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wide text-slate-400">Konfirmasi password</span>
+                    <Password v-model="userForm.password_confirmation" toggle-mask :feedback="false" :required="!editingUser" fluid />
+                </label>
+
+                <label class="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-white/[0.025] px-4 py-3">
+                    <span>
+                        <span class="block text-sm font-semibold text-slate-200">Akun aktif</span>
+                        <span class="mt-0.5 block text-xs text-slate-500">User dapat digunakan untuk login.</span>
+                    </span>
+                    <ToggleSwitch v-model="userForm.is_active" />
+                </label>
+
+                <label class="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-white/[0.025] px-4 py-3">
+                    <span>
+                        <span class="block text-sm font-semibold text-slate-200">Wajib ganti password</span>
+                        <span class="mt-0.5 block text-xs text-slate-500">Minta user mengganti password setelah login.</span>
+                    </span>
+                    <ToggleSwitch v-model="userForm.must_change_password" />
+                </label>
+
+                <small v-if="userForm.errors.is_active" class="text-rose-400 sm:col-span-2">{{ userForm.errors.is_active }}</small>
+                <small v-if="userForm.errors.must_change_password" class="text-rose-400 sm:col-span-2">{{ userForm.errors.must_change_password }}</small>
+
+                <div class="flex justify-end gap-2 border-t border-white/8 pt-4 sm:col-span-2">
+                    <Button type="button" label="Batal" severity="secondary" text :disabled="userForm.processing" @click="userDialog = false" />
+                    <Button
+                        type="submit"
+                        :label="editingUser ? 'Simpan Perubahan' : 'Buat User'"
+                        :icon="editingUser ? 'pi pi-check' : 'pi pi-user-plus'"
+                        :loading="userForm.processing"
+                    />
+                </div>
+            </form>
+        </Dialog>
     </AppLayout>
 </template>
