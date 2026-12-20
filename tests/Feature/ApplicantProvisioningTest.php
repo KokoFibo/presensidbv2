@@ -47,7 +47,32 @@ test('accepted applicant provisioning creates an active temporary account and se
         ->must_change_password->toBeTrue()
         ->is_active->toBeTrue()
         ->provisioning_operation_id->toBe('acceptance-1');
-    Mail::assertSent(ApplicantAcceptedMail::class);
+    $sentMail = null;
+    Mail::assertSent(ApplicantAcceptedMail::class, function (ApplicantAcceptedMail $mail) use (&$sentMail): bool {
+        $sentMail = $mail;
+        $html = $mail->render();
+
+        return $mail->envelope()->subject === 'Selamat Bergabung di Yifang Factory– Informasi Akun Presensi V2'
+            && str_contains($html, 'Selamat Bergabung di Yifang Factory!')
+            && str_contains($html, 'Informasi Akun')
+            && str_contains($html, 'Password sementara')
+            && str_contains($html, 'https://presensiv2.yifang.co.id')
+            && str_contains($html, 'Segera ganti password sementara setelah berhasil login untuk pertama kali.')
+            && str_contains($html, 'Tim HR &amp; Payroll')
+            && str_contains($html, '#2563eb')
+            && ! str_contains($html, '#C42A27')
+            && ! str_contains($html, 'DB code');
+    });
+
+    expect($sentMail)->toBeInstanceOf(ApplicantAcceptedMail::class);
+
+    $this->postJson('/api/v1/auth/login', [
+        'email' => $user->email,
+        'password' => $sentMail->temporaryPassword,
+    ])
+        ->assertOk()
+        ->assertJsonPath('must_change_password', true)
+        ->assertJsonPath('attendance', null);
 });
 
 test('applicant provisioning forces role one even when payload sends another role', function () {

@@ -25,6 +25,7 @@ class ProfileController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $user = $request->user();
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => [
