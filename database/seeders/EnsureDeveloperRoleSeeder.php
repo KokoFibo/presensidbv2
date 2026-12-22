@@ -7,7 +7,7 @@ use Illuminate\Database\Seeder;
 
 class EnsureDeveloperRoleSeeder extends Seeder
 {
-    public const EMAIL = 'kokonacci@gmail.com';
+    public const EMAIL = 'developer@gmail.com';
 
     public function run(): void
     {
