@@ -59,6 +59,10 @@ return [
         'token' => env('PRESENSI_INTERNAL_TOKEN'),
     ],
 
+    'presensi_migration' => [
+        'token' => env('PRESENSI_MIGRATION_TOKEN'),
+    ],
+
     'attendance_api' => [
         'secret' => env('ATTENDANCE_SHARED_SECRET'),
         'ttl_minutes' => (int) env('ATTENDANCE_TOKEN_TTL_MINUTES', 10),

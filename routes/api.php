@@ -5,6 +5,7 @@ use App\Http\Controllers\DeveloperEmployeeContextController;
 use App\Http\Controllers\InternalApplicantProvisioningController;
 use App\Http\Controllers\InternalBlacklistRecoveryController;
 use App\Http\Controllers\InternalEmploymentLifecycleController;
+use App\Http\Controllers\InternalEmployeeMigrationController;
 use App\Http\Controllers\InternalReinstatementController;
 use App\Http\Controllers\InternalWorkflowRoleController;
 use App\Http\Controllers\PresensiProfileController;
@@ -31,6 +32,23 @@ Route::prefix('v1/internal')
             ->name('api.internal.users.workflow-role');
         Route::post('/users/workflow-roles/bulk', [InternalWorkflowRoleController::class, 'bulk'])
             ->name('api.internal.users.workflow-roles.bulk');
+    });
+
+Route::prefix('v1/internal/employee-migrations')
+    ->middleware(['presensi.migration', 'throttle:api'])
+    ->group(function (): void {
+        Route::post('/preflight', [InternalEmployeeMigrationController::class, 'preflight'])
+            ->name('api.internal.employee-migrations.preflight');
+        Route::post('/prepare', [InternalEmployeeMigrationController::class, 'prepare'])
+            ->name('api.internal.employee-migrations.prepare');
+        Route::post('/commit', [InternalEmployeeMigrationController::class, 'commit'])
+            ->name('api.internal.employee-migrations.commit');
+        Route::post('/cancel', [InternalEmployeeMigrationController::class, 'cancel'])
+            ->name('api.internal.employee-migrations.cancel');
+        Route::post('/rollback', [InternalEmployeeMigrationController::class, 'rollback'])
+            ->name('api.internal.employee-migrations.rollback');
+        Route::get('/{operationId}', [InternalEmployeeMigrationController::class, 'status'])
+            ->name('api.internal.employee-migrations.status');
     });
 
 Route::middleware('throttle:api-login')->group(function (): void {
