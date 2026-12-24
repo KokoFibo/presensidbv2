@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AuthenticatePresensiService;
+use App\Http\Middleware\AuthenticatePresensiMigration;
 use App\Http\Middleware\EnsureApiAbility;
 use App\Http\Middleware\EnsureApiManager;
 use App\Http\Middleware\EnsureDeveloper;
@@ -32,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'developer' => EnsureDeveloper::class,
             'developer.context' => ResolveDeveloperEmployeeContext::class,
             'presensi.service' => AuthenticatePresensiService::class,
+            'presensi.migration' => AuthenticatePresensiMigration::class,
         ]);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('dashboard'));
